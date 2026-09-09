@@ -104,7 +104,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 
 <div id="app">
   <aside>
-    <div class="brand">Rana ERP<small>Bouquets · Suez</small></div>
+    <div class="brand">Rana ERP<small>Bouquets · Egypt</small></div>
     <nav id="nav">
       <button data-v="dash" class="on">Dashboard</button>
       <button data-v="orders">Orders <span class="n" id="nNew" hidden>0</span></button>
@@ -243,16 +243,19 @@ $("#dClose").onclick=closeDrawer;$("#overlay").onclick=closeDrawer;
 function openOrder(k){
   const o=ORDERS[k]; if(!o) return;
   const wa=String(o.phone||"").replace(/\D/g,"").replace(/^0/,"20");
+  const reqDep = o.deposit!=null?Number(o.deposit):Math.round(Number(o.total||0)*0.4);
+  const rem = o.remaining!=null?Number(o.remaining):(Number(o.total||0)-reqDep);
   openDrawer(`Order ${o.no||""}`,`
     <div class="kv"><span>Status</span><span>${pill(o.status)} <small style="color:var(--ink2)">· ${o.source||"website"} · ${dt(o.createdAt)}</small></span>
       <span>Customer</span><span><b>${o.name||""}</b></span><span>Phone</span><span>${o.phone||""} <a class="btn wa sm" style="margin-left:8px;text-decoration:none" target="_blank" href="https://wa.me/${wa}">WhatsApp</a></span>
-      <span>Occasion</span><span>${o.date||"—"}</span><span>Delivery</span><span>${o.delivery||""}</span><span>Notes</span><span>${o.notes||"—"}</span></div>
+      <span>Occasion</span><span>${o.date||"—"}</span><span>Receive</span><span>${o.delivery||o.method||"—"}</span><span>Notes</span><span>${o.notes||"—"}</span></div>
     <div><span class="label">Items</span><div class="items" style="margin-top:6px">${(o.items||[]).map(i=>`<div class="item"><img src="${i.img||""}" alt=""><div><b>${i.name}</b><br><small style="color:var(--ink2)">Code ${i.code} · ${fmt(i.price)}</small></div><b>×${i.qty}</b></div>`).join("")}</div></div>
-    <div class="f2"><div><span class="label">Estimated total</span><input value="${fmt(o.total)}" disabled></div><div><span class="label">Final price (EGP)</span><input id="oFinal" type="number" value="${o.finalTotal||""}" placeholder="${o.total||0}"></div></div>
-    <div class="f2"><div><span class="label">Change status</span><select id="oStatus">${STATUSES.map(s=>`<option ${s===(o.status||"new")?"selected":""}>${s}</option>`).join("")}</select></div><div><span class="label">Deposit paid (EGP)</span><input id="oDeposit" type="number" value="${o.deposit||""}"></div></div>
+    <div class="kv" style="background:var(--gold-soft);padding:10px 12px"><span>Bouquets subtotal</span><span>${fmt(o.total)}</span><span>Deposit required (40%)</span><span><b>${fmt(reqDep)}</b></span><span>Remaining on receipt</span><span>${fmt(rem)}${o.method==="delivery"||/deliver/i.test(o.delivery||"")?" + delivery":""}</span></div>
+    <div class="f2"><div><span class="label">Final price incl. delivery (EGP)</span><input id="oFinal" type="number" value="${o.finalTotal||""}" placeholder="${o.total||0}"></div><div><span class="label">Deposit paid (EGP)</span><input id="oDepositPaid" type="number" value="${o.depositPaid||""}" placeholder="${reqDep}"></div></div>
+    <div><span class="label">Change status</span><select id="oStatus">${STATUSES.map(s=>`<option ${s===(o.status||"new")?"selected":""}>${s}</option>`).join("")}</select></div>
     <div><span class="label">Internal notes</span><textarea id="oInternal" rows="3">${o.internal||""}</textarea></div>
     <div class="actions"><button class="btn" id="oSave">Save</button><button class="btn danger" id="oDelete">Delete order</button></div>`);
-  $("#oSave").onclick=async()=>{await db.ref("orders/"+k).update({status:$("#oStatus").value,finalTotal:Number($("#oFinal").value)||null,deposit:Number($("#oDeposit").value)||null,internal:$("#oInternal").value,updatedAt:Date.now()});toast("Saved");closeDrawer();};
+  $("#oSave").onclick=async()=>{await db.ref("orders/"+k).update({status:$("#oStatus").value,finalTotal:Number($("#oFinal").value)||null,depositPaid:Number($("#oDepositPaid").value)||null,internal:$("#oInternal").value,updatedAt:Date.now()});toast("Saved");closeDrawer();};
   $("#oDelete").onclick=async()=>{if(!confirm("Delete this order permanently?"))return;await db.ref("orders/"+k).remove();toast("Deleted");closeDrawer();};
 }
 
@@ -262,7 +265,7 @@ function newOrder(){
   openDrawer("Manual order",`
     <div class="f2"><div><span class="label">Customer name</span><input id="mName"></div><div><span class="label">Phone</span><input id="mPhone"></div></div>
     <div class="f2"><div><span class="label">Occasion date</span><input id="mDate" type="date"></div><div><span class="label">Source</span><select id="mSource"><option>whatsapp</option><option>facebook</option><option>instagram</option><option>walk-in</option></select></div></div>
-    <div><span class="label">Delivery</span><select id="mDeliv"><option>Pickup in Suez</option><option>Delivery within Suez</option><option>Delivery to Ain Sokhna</option><option>Shipping to another governorate</option></select></div>
+    <div><span class="label">Receive</span><select id="mDeliv"><option>Pickup from us</option><option>Delivery</option></select></div>
     <div><span class="label">Items</span><div id="mItems" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div><button class="btn ghost sm" id="mAdd" style="margin-top:6px">+ Add item</button></div>
     <div class="f2"><div><span class="label">Final price (EGP)</span><input id="mFinal" type="number"></div><div><span class="label">Status</span><select id="mStatus">${STATUSES.map(s=>`<option>${s}</option>`).join("")}</select></div></div>
     <div><span class="label">Notes</span><textarea id="mNotes" rows="2"></textarea></div>
@@ -273,7 +276,7 @@ function newOrder(){
     const items=[...document.querySelectorAll("#mItems .f3")].map(r=>{const id=r.querySelector(".mi").value,p=cat[id];return {id,code:p.code,name:p.name,price:Number(p.price),qty:Number(r.querySelector(".mq").value)||1,img:p.img||""};});
     const total=items.reduce((a,i)=>a+i.price*i.qty,0); const d=new Date(),p=n=>String(n).padStart(2,"0");
     if(!$("#mName").value.trim()) return toast("Name required");
-    await db.ref("orders").push({no:`RG-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${Math.random().toString(36).slice(2,5).toUpperCase()}`,createdAt:Date.now(),status:$("#mStatus").value,source:$("#mSource").value,name:$("#mName").value.trim(),phone:$("#mPhone").value.trim(),date:$("#mDate").value,delivery:$("#mDeliv").value,notes:$("#mNotes").value.trim(),items,total,finalTotal:Number($("#mFinal").value)||null});
+    await db.ref("orders").push({no:`RG-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${Math.random().toString(36).slice(2,5).toUpperCase()}`,createdAt:Date.now(),status:$("#mStatus").value,source:$("#mSource").value,name:$("#mName").value.trim(),phone:$("#mPhone").value.trim(),date:$("#mDate").value,delivery:$("#mDeliv").value,method:($("#mDeliv").value.match(/pickup/i)?"pickup":"delivery"),notes:$("#mNotes").value.trim(),items,total,deposit:Math.round(total*0.4),remaining:total-Math.round(total*0.4),finalTotal:Number($("#mFinal").value)||null});
     toast("Order created"); closeDrawer();
   };
 }
@@ -292,16 +295,18 @@ $("#qc").oninput=renderCustomers;
 function renderProducts(){
   const cat=catalogue(); const f=$("#fCat").value;
   $("#pgrid").innerHTML=Object.entries(cat).filter(([,p])=>!f||p.cat===f).map(([id,p])=>`<div class="pcard ${p.active===false?"off":""}" data-id="${id}">
-    <img src="${p.img||""}" alt=""><span class="code">${p.code||id} · ${CATS[p.cat]||p.cat}</span>
+    <img src="imgw/${id}.jpg" onerror="this.onerror=null;this.src='${p.img||""}'" alt=""><span class="code">${p.code||id}</span>
     <input class="pn" value="${(p.name||"").replace(/"/g,"&quot;")}" placeholder="Name"><input class="pp" type="number" value="${p.price||0}" placeholder="Price">
+    <label style="font-size:11px;color:var(--ink2)">Collection<select class="pcat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${k===p.cat?"selected":""}>${v}</option>`).join("")}</select></label>
     <label class="chk"><input class="pa" type="checkbox" ${p.active===false?"":"checked"}> active</label></div>`).join("");
 }
 $("#fCat").onchange=renderProducts;
 $("#pgrid").addEventListener("input",e=>{const c=e.target.closest(".pcard");if(c)dirty[c.dataset.id]=true;});
+$("#pgrid").addEventListener("change",e=>{const c=e.target.closest(".pcard");if(c)dirty[c.dataset.id]=true;});
 $("#saveProducts").onclick=async()=>{
   const cat=catalogue(); const up={};
-  document.querySelectorAll(".pcard").forEach(c=>{const id=c.dataset.id,base=cat[id];const name=c.querySelector(".pn").value.trim(),price=Number(c.querySelector(".pp").value)||0,active=c.querySelector(".pa").checked;
-    if(dirty[id]||name!==base.name||price!==Number(base.price)||active!==(base.active!==false)) up[id]={...(PRODUCTS[id]||{}),code:base.code,cat:base.cat,name,price,active,img:base.img||""};});
+  document.querySelectorAll(".pcard").forEach(c=>{const id=c.dataset.id,base=cat[id];const name=c.querySelector(".pn").value.trim(),price=Number(c.querySelector(".pp").value)||0,newcat=c.querySelector(".pcat").value,active=c.querySelector(".pa").checked;
+    if(dirty[id]||name!==base.name||price!==Number(base.price)||newcat!==base.cat||active!==(base.active!==false)) up[id]={...(PRODUCTS[id]||{}),code:base.code,cat:newcat,name,price,active,img:base.img||""};});
   if(!Object.keys(up).length) return toast("Nothing changed");
   await db.ref("products").update(up); dirty={}; toast(`Saved ${Object.keys(up).length} product(s)`);
 };
