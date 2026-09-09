@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Rana ERP</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#F6F5F2;--card:#FFFFFF;--ink:#111;--ink2:#6B6B6B;--line:#E4E1DB;--gold:#B8963E;--gold-soft:#F3EAD3;
+ --new:#B8963E;--contacted:#5B7DB1;--confirmed:#2E8B57;--ready:#7A4FB0;--delivered:#333;--cancelled:#B03A2E;--wa:#25D366}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Jost,system-ui,sans-serif;font-size:14px;line-height:1.5}
+h1,h2,h3{font-family:"Cormorant Garamond",serif;font-weight:600;margin:0}
+button,input,select,textarea{font-family:inherit;font-size:14px}
+button{cursor:pointer}
+.label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink2);font-weight:500}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+#login form{background:var(--card);border:1px solid var(--line);padding:36px;width:min(380px,100%);display:flex;flex-direction:column;gap:12px}
+#login h1{font-size:34px}
+#login p{margin:0 0 8px;color:var(--ink2)}
+input,select,textarea{width:100%;border:1px solid var(--line);background:#fff;padding:10px 12px;border-radius:0;color:var(--ink)}
+.btn{background:var(--ink);color:#fff;border:1px solid var(--ink);padding:11px 18px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:500}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{padding:7px 12px;font-size:11px}
+.btn.wa{background:var(--wa);border-color:var(--wa);color:#0B3D22}
+.btn.danger{background:transparent;color:var(--cancelled);border-color:var(--cancelled)}
+.err{color:var(--cancelled);font-size:13px;min-height:18px}
+/* app shell */
+#app{display:none;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:#111;color:#ddd;padding:22px 18px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+aside .brand{color:#fff;font-family:"Cormorant Garamond",serif;font-size:26px;font-weight:600;margin-bottom:4px}
+aside .brand small{display:block;font-family:Jost;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+aside nav{display:flex;flex-direction:column;gap:2px;margin-top:18px}
+aside nav button{background:none;border:0;color:#bbb;text-align:left;padding:10px 12px;font-size:13px;letter-spacing:.06em;display:flex;justify-content:space-between}
+aside nav button.on{background:#222;color:#fff;border-left:2px solid var(--gold)}
+aside nav .n{background:var(--gold);color:#111;border-radius:999px;font-size:11px;padding:0 7px;font-weight:600}
+aside .foot{margin-top:auto;font-size:12px;color:#888;display:flex;flex-direction:column;gap:8px}
+aside .foot a{color:#bbb}
+main{padding:26px 30px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.head h2{font-size:32px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools input,.tools select{width:auto;min-width:180px}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+.tile{background:var(--card);border:1px solid var(--line);padding:16px 18px}
+.tile b{display:block;font-family:"Cormorant Garamond",serif;font-size:34px;font-weight:600;line-height:1;margin-top:6px;font-variant-numeric:tabular-nums}
+/* table */
+.card{background:var(--card);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);font-weight:500;background:#FAF9F6}
+tr.row{cursor:pointer}
+tr.row:hover{background:#FAF9F6}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:500;color:#fff}
+.pill.new{background:var(--new)}.pill.contacted{background:var(--contacted)}.pill.confirmed{background:var(--confirmed)}.pill.ready{background:var(--ready)}.pill.delivered{background:var(--delivered)}.pill.cancelled{background:var(--cancelled)}
+.wrap{overflow-x:auto}
+.empty{padding:40px;text-align:center;color:var(--ink2)}
+/* drawer */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:20}
+.overlay.on{display:block}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(520px,100%);background:var(--bg);z-index:21;transform:translateX(100%);transition:.25s;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer header{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line);background:var(--card)}
+.drawer header h3{font-size:24px}
+.drawer .body{padding:18px 22px;overflow:auto;display:flex;flex-direction:column;gap:14px;flex:1}
+.x{background:none;border:0;font-size:26px;line-height:1}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:14px}
+.kv span:first-child{color:var(--ink2)}
+.items{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);padding:8px}
+.item img{width:48px;height:60px;object-fit:cover;background:#eee}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:0;transition:.2s;z-index:30}
+.toast.on{opacity:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.pcard{background:var(--card);border:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:6px}
+.pcard img{width:100%;aspect-ratio:4/5;object-fit:cover;background:#eee}
+.pcard input{padding:6px 8px;font-size:13px}
+.pcard .code{font-size:11px;color:var(--ink2);letter-spacing:.1em}
+.pcard.off{opacity:.45}
+.chk{display:flex;align-items:center;gap:6px;font-size:12px}
+.chk input{width:auto}
+@media(max-width:820px){#app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}aside nav{flex-direction:row;margin:0;flex-wrap:wrap}aside .foot{margin:0;width:100%}main{padding:16px}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form id="loginForm">
+    <h1>Rana ERP</h1>
+    <p>Rana Gaber Bouquets — orders &amp; catalogue</p>
+    <div><span class="label">Email</span><input id="email" type="email" required autocomplete="username"></div>
+    <div><span class="label">Password</span><input id="pass" type="password" required autocomplete="current-password"></div>
+    <div class="err" id="loginErr"></div>
+    <button class="btn" type="submit">Sign in</button>
+  </form>
+</div>
+
+<div id="app">
+  <aside>
+    <div class="brand">Rana ERP<small>Bouquets · Suez</small></div>
+    <nav id="nav">
+      <button data-v="dash" class="on">Dashboard</button>
+      <button data-v="orders">Orders <span class="n" id="nNew" hidden>0</span></button>
+      <button data-v="customers">Customers</button>
+      <button data-v="products">Products</button>
+      <button data-v="settings">Settings</button>
+    </nav>
+    <div class="foot"><span id="who"></span><a href="index.html" target="_blank">Open storefront ↗</a><button class="btn ghost sm" id="logout" style="color:#ddd;border-color:#444">Sign out</button></div>
+  </aside>
+
+  <main>
+    <!-- Dashboard -->
+    <section id="v-dash">
+      <div class="head"><h2>Dashboard</h2><div class="tools"><button class="btn" id="newOrderBtn">+ Manual order</button></div></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="head"><h3 style="font-size:22px">Latest orders</h3></div>
+      <div class="card wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Occasion</th><th>Items</th><th>Total</th><th>Status</th></tr></thead><tbody id="dashRows"></tbody></table></div>
+    </section>
+
+    <!-- Orders -->
+    <section id="v-orders" hidden>
+      <div class="head"><h2>Orders</h2>
+        <div class="tools"><input id="q" placeholder="Search name, phone, order no."><select id="fStatus"><option value="">All statuses</option><option>new</option><option>contacted</option><option>confirmed</option><option>ready</option><option>delivered</option><option>cancelled</option></select><button class="btn" id="newOrderBtn2">+ Manual order</button><button class="btn ghost" id="exportCsv">Export CSV</button></div></div>
+      <div class="card wrap"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Phone</th><th>Occasion</th><th>Delivery</th><th>Items</th><th>Total</th><th>Status</th></tr></thead><tbody id="orderRows"></tbody></table><div class="empty" id="ordersEmpty" hidden>No orders yet.</div></div>
+    </section>
+
+    <!-- Customers -->
+    <section id="v-customers" hidden>
+      <div class="head"><h2>Customers</h2><div class="tools"><input id="qc" placeholder="Search"></div></div>
+      <div class="card wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Orders</th><th>Total spent</th><th>Last order</th><th></th></tr></thead><tbody id="custRows"></tbody></table></div>
+    </section>
+
+    <!-- Products -->
+    <section id="v-products" hidden>
+      <div class="head"><h2>Products</h2><div class="tools"><select id="fCat"><option value="">All collections</option><option value="zafaf">Wedding</option><option value="khotoba">Engagement</option><option value="fatha">Fatiha</option><option value="katb">Katb Ketab</option></select><button class="btn ghost" id="addProduct">+ Add product</button><button class="btn" id="saveProducts">Save changes</button></div></div>
+      <p style="color:var(--ink2);margin:0 0 14px">Edit names and prices here — the website updates instantly. Untick “active” to hide a bouquet.</p>
+      <div class="grid" id="pgrid"></div>
+    </section>
+
+    <!-- Settings -->
+    <section id="v-settings" hidden>
+      <div class="head"><h2>Settings</h2></div>
+      <div class="card" style="padding:20px;max-width:560px;display:flex;flex-direction:column;gap:12px">
+        <div><span class="label">WhatsApp number (international, digits only)</span><input id="sWa" placeholder="201110355674"></div>
+        <div><span class="label">Store name</span><input id="sName" placeholder="Rana Gaber Bouquets"></div>
+        <div><span class="label">Order statuses</span><p style="margin:4px 0;color:var(--ink2)">new → contacted → confirmed → ready → delivered (or cancelled)</p></div>
+        <div><button class="btn" id="saveSettings">Save settings</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer"><header><h3 id="dTitle">Order</h3><button class="x" id="dClose">×</button></header><div class="body" id="dBody"></div></aside>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyB0WW48GqWHofxOhhNL_Wl9nZ4r221RxTo",
+  authDomain: "rana-store-a0504.firebaseapp.com",
+  databaseURL: "https://rana-store-a0504-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "rana-store-a0504",
+  storageBucket: "rana-store-a0504.firebasestorage.app",
+  messagingSenderId: "930432346518",
+  appId: "1:930432346518:web:60e59e2beb4f821f56d5b7"
+});
+const auth=firebase.auth(), db=firebase.database();
+const $=s=>document.querySelector(s);
+const fmt=n=>"EGP "+Number(n||0).toLocaleString("en-US");
+const dt=ms=>ms?new Date(ms).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+const STATUSES=["new","contacted","confirmed","ready","delivered","cancelled"];
+const CATS={zafaf:"Wedding",khotoba:"Engagement",fatha:"Fatiha",katb:"Katb Ketab"};
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),1800);};
+
+/* ---- default catalogue (same as storefront) ---- */
+const NAMES={zafaf:["White Tulip & Pearl","Royal Lily Cascade","White Rose Crystal","Baby Rose Pearl Tassel","White Calla Lily","Off-White Classic Rose","Tulip & Gypsophila","White Rose Dome","Orchid Cascade","Garden White Rose","Pearl Luxe","White Rose Queen"],
+ khotoba:["Pink Baby Rose","Pastel Mix","Lavender Dream","Pink Lily","Pink & White Wrap","Sky Blue Rose","Pink Orchid","Pink Tulip","Pink Lily Ribbon","Pink Rose Dome","Grand Pink","Pink Lily Jumbo"],
+ fatha:["Red Rose Wrap","Red & Gypsophila","Red Rose Dome","Red Gold Wrap","Royal Red Rose","Red & White","Classic Red","Red Jumbo","Red Rose Bloom","Red & Baby Rose","Red Satin Ribbon","Luxe Red Wrap"],
+ katb:["White Crystal","White & Silver","Full Silver Brooch","Ruffled White Rose","Silver Sparkle Brooch","White Printed Wrap","Soft Cream","White & Small Pearl","White Peony","Soft White Rose","White Silver Luxe","Pearl & White"]};
+const PRICES={zafaf:[1450,1650,1550,1350,1250,1400,1300,1500,1750,1450,1850,1600],khotoba:[850,950,900,800,1000,850,950,750,1050,900,1100,1150],fatha:[750,800,850,900,950,800,700,1100,850,900,850,1000],katb:[1100,1000,1250,950,1200,1050,900,1000,1150,950,1300,1100]};
+const CODE={zafaf:"W",khotoba:"E",fatha:"F",katb:"K"};
+const DEFAULTS={};
+for(const cat of Object.keys(CATS)) for(let i=0;i<12;i++){const n=String(i+1).padStart(2,"0");DEFAULTS[`${cat}-${n}`]={code:`${CODE[cat]}-${n}`,cat,name:NAMES[cat][i],price:PRICES[cat][i],img:`img/${cat}-${n}.jpg`,active:true};}
+
+/* ---- state ---- */
+let ORDERS={}, PRODUCTS={}, SETTINGS={}, view="dash", dirty={};
+
+/* ---- auth ---- */
+$("#loginForm").onsubmit=async e=>{e.preventDefault();$("#loginErr").textContent="";try{await auth.signInWithEmailAndPassword($("#email").value,$("#pass").value);}catch(err){$("#loginErr").textContent="Wrong email or password.";}};
+$("#logout").onclick=()=>auth.signOut();
+auth.onAuthStateChanged(u=>{
+  $("#login").style.display=u?"none":"grid"; $("#app").style.display=u?"grid":"none";
+  if(!u) return; $("#who").textContent=u.email;
+  db.ref("orders").on("value",s=>{ORDERS=s.val()||{};renderAll();});
+  db.ref("products").on("value",s=>{PRODUCTS=s.val()||{};renderProducts();});
+  db.ref("settings").on("value",s=>{SETTINGS=s.val()||{};$("#sWa").value=SETTINGS.whatsapp||"201110355674";$("#sName").value=SETTINGS.name||"Rana Gaber Bouquets";});
+});
+
+/* ---- nav ---- */
+$("#nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));["dash","orders","customers","products","settings"].forEach(v=>$("#v-"+v).hidden=v!==view);};
+
+/* ---- helpers ---- */
+const list=()=>Object.entries(ORDERS).map(([k,o])=>({key:k,...o})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+const catalogue=()=>{const all={...DEFAULTS};for(const [id,o] of Object.entries(PRODUCTS)) all[id]={...(all[id]||{}),...o};return all;};
+const pill=s=>`<span class="pill ${s||"new"}">${s||"new"}</span>`;
+const itemsTxt=o=>(o.items||[]).map(i=>`${i.name} ×${i.qty}`).join(", ");
+
+/* ---- dashboard ---- */
+function renderAll(){
+  const L=list(); const now=new Date(); const m0=new Date(now.getFullYear(),now.getMonth(),1).getTime(); const d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+  const c=s=>L.filter(o=>o.status===s).length;
+  const rev=L.filter(o=>["confirmed","ready","delivered"].includes(o.status)&&(o.createdAt||0)>=m0).reduce((a,o)=>a+Number(o.finalTotal||o.total||0),0);
+  $("#tiles").innerHTML=[["New orders",c("new")],["Today",L.filter(o=>(o.createdAt||0)>=d0).length],["Confirmed / ready",c("confirmed")+c("ready")],["Delivered",c("delivered")],["This month (confirmed)",fmt(rev)]].map(([l,v])=>`<div class="tile"><span class="label">${l}</span><b>${v}</b></div>`).join("");
+  $("#nNew").hidden=!c("new"); $("#nNew").textContent=c("new");
+  $("#dashRows").innerHTML=L.slice(0,8).map(o=>`<tr class="row" data-k="${o.key}"><td><b>${o.no||""}</b><br><small style="color:var(--ink2)">${dt(o.createdAt)}</small></td><td>${o.name||""}<br><small style="color:var(--ink2)">${o.phone||""}</small></td><td>${o.date||"—"}</td><td>${itemsTxt(o)}</td><td class="num">${fmt(o.finalTotal||o.total)}</td><td>${pill(o.status)}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">No orders yet — the first website order will appear here.</td></tr>`;
+  renderOrders(); renderCustomers();
+}
+/* ---- orders ---- */
+function renderOrders(){
+  const q=($("#q").value||"").toLowerCase(), st=$("#fStatus").value;
+  const L=list().filter(o=>(!st||o.status===st)&&(!q||[o.name,o.phone,o.no].join(" ").toLowerCase().includes(q)));
+  $("#orderRows").innerHTML=L.map(o=>`<tr class="row" data-k="${o.key}"><td><b>${o.no||""}</b></td><td class="num">${dt(o.createdAt)}</td><td>${o.name||""}</td><td class="num">${o.phone||""}</td><td>${o.date||"—"}</td><td>${o.delivery||""}</td><td>${itemsTxt(o)}</td><td class="num">${fmt(o.finalTotal||o.total)}</td><td>${pill(o.status)}</td></tr>`).join("");
+  $("#ordersEmpty").hidden=!!L.length;
+}
+$("#q").oninput=renderOrders; $("#fStatus").onchange=renderOrders;
+document.addEventListener("click",e=>{const r=e.target.closest("tr.row");if(r) openOrder(r.dataset.k);});
+$("#exportCsv").onclick=()=>{const rows=[["Order","Date","Name","Phone","Occasion","Delivery","Items","Total","Final","Status","Notes","Source"]];list().forEach(o=>rows.push([o.no,dt(o.createdAt),o.name,o.phone,o.date,o.delivery,itemsTxt(o),o.total,o.finalTotal||"",o.status,o.notes||"",o.source||""]));const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download="rana-orders.csv";a.click();};
+
+function openDrawer(title,html){$("#dTitle").textContent=title;$("#dBody").innerHTML=html;$("#drawer").classList.add("on");$("#overlay").classList.add("on");}
+function closeDrawer(){$("#drawer").classList.remove("on");$("#overlay").classList.remove("on");}
+$("#dClose").onclick=closeDrawer;$("#overlay").onclick=closeDrawer;
+
+function openOrder(k){
+  const o=ORDERS[k]; if(!o) return;
+  const wa=String(o.phone||"").replace(/\D/g,"").replace(/^0/,"20");
+  openDrawer(`Order ${o.no||""}`,`
+    <div class="kv"><span>Status</span><span>${pill(o.status)} <small style="color:var(--ink2)">· ${o.source||"website"} · ${dt(o.createdAt)}</small></span>
+      <span>Customer</span><span><b>${o.name||""}</b></span><span>Phone</span><span>${o.phone||""} <a class="btn wa sm" style="margin-left:8px;text-decoration:none" target="_blank" href="https://wa.me/${wa}">WhatsApp</a></span>
+      <span>Occasion</span><span>${o.date||"—"}</span><span>Delivery</span><span>${o.delivery||""}</span><span>Notes</span><span>${o.notes||"—"}</span></div>
+    <div><span class="label">Items</span><div class="items" style="margin-top:6px">${(o.items||[]).map(i=>`<div class="item"><img src="${i.img||""}" alt=""><div><b>${i.name}</b><br><small style="color:var(--ink2)">Code ${i.code} · ${fmt(i.price)}</small></div><b>×${i.qty}</b></div>`).join("")}</div></div>
+    <div class="f2"><div><span class="label">Estimated total</span><input value="${fmt(o.total)}" disabled></div><div><span class="label">Final price (EGP)</span><input id="oFinal" type="number" value="${o.finalTotal||""}" placeholder="${o.total||0}"></div></div>
+    <div class="f2"><div><span class="label">Change status</span><select id="oStatus">${STATUSES.map(s=>`<option ${s===(o.status||"new")?"selected":""}>${s}</option>`).join("")}</select></div><div><span class="label">Deposit paid (EGP)</span><input id="oDeposit" type="number" value="${o.deposit||""}"></div></div>
+    <div><span class="label">Internal notes</span><textarea id="oInternal" rows="3">${o.internal||""}</textarea></div>
+    <div class="actions"><button class="btn" id="oSave">Save</button><button class="btn danger" id="oDelete">Delete order</button></div>`);
+  $("#oSave").onclick=async()=>{await db.ref("orders/"+k).update({status:$("#oStatus").value,finalTotal:Number($("#oFinal").value)||null,deposit:Number($("#oDeposit").value)||null,internal:$("#oInternal").value,updatedAt:Date.now()});toast("Saved");closeDrawer();};
+  $("#oDelete").onclick=async()=>{if(!confirm("Delete this order permanently?"))return;await db.ref("orders/"+k).remove();toast("Deleted");closeDrawer();};
+}
+
+/* ---- manual order ---- */
+function newOrder(){
+  const cat=catalogue(); const opts=Object.entries(cat).filter(([,p])=>p.active!==false).map(([id,p])=>`<option value="${id}">${p.code} · ${p.name} — ${fmt(p.price)}</option>`).join("");
+  openDrawer("Manual order",`
+    <div class="f2"><div><span class="label">Customer name</span><input id="mName"></div><div><span class="label">Phone</span><input id="mPhone"></div></div>
+    <div class="f2"><div><span class="label">Occasion date</span><input id="mDate" type="date"></div><div><span class="label">Source</span><select id="mSource"><option>whatsapp</option><option>facebook</option><option>instagram</option><option>walk-in</option></select></div></div>
+    <div><span class="label">Delivery</span><select id="mDeliv"><option>Pickup in Suez</option><option>Delivery within Suez</option><option>Delivery to Ain Sokhna</option><option>Shipping to another governorate</option></select></div>
+    <div><span class="label">Items</span><div id="mItems" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div><button class="btn ghost sm" id="mAdd" style="margin-top:6px">+ Add item</button></div>
+    <div class="f2"><div><span class="label">Final price (EGP)</span><input id="mFinal" type="number"></div><div><span class="label">Status</span><select id="mStatus">${STATUSES.map(s=>`<option>${s}</option>`).join("")}</select></div></div>
+    <div><span class="label">Notes</span><textarea id="mNotes" rows="2"></textarea></div>
+    <div class="actions"><button class="btn" id="mSave">Create order</button></div>`);
+  const addRow=()=>{const d=document.createElement("div");d.className="f3";d.innerHTML=`<select class="mi" style="grid-column:span 2">${opts}</select><input class="mq" type="number" value="1" min="1">`;$("#mItems").appendChild(d);};
+  addRow(); $("#mAdd").onclick=addRow;
+  $("#mSave").onclick=async()=>{
+    const items=[...document.querySelectorAll("#mItems .f3")].map(r=>{const id=r.querySelector(".mi").value,p=cat[id];return {id,code:p.code,name:p.name,price:Number(p.price),qty:Number(r.querySelector(".mq").value)||1,img:p.img||""};});
+    const total=items.reduce((a,i)=>a+i.price*i.qty,0); const d=new Date(),p=n=>String(n).padStart(2,"0");
+    if(!$("#mName").value.trim()) return toast("Name required");
+    await db.ref("orders").push({no:`RG-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${Math.random().toString(36).slice(2,5).toUpperCase()}`,createdAt:Date.now(),status:$("#mStatus").value,source:$("#mSource").value,name:$("#mName").value.trim(),phone:$("#mPhone").value.trim(),date:$("#mDate").value,delivery:$("#mDeliv").value,notes:$("#mNotes").value.trim(),items,total,finalTotal:Number($("#mFinal").value)||null});
+    toast("Order created"); closeDrawer();
+  };
+}
+$("#newOrderBtn").onclick=newOrder; $("#newOrderBtn2").onclick=newOrder;
+
+/* ---- customers ---- */
+function renderCustomers(){
+  const q=($("#qc").value||"").toLowerCase(); const m={};
+  list().forEach(o=>{const k=(o.phone||"").replace(/\D/g,"")||o.name;if(!k)return;m[k]=m[k]||{name:o.name,phone:o.phone,n:0,total:0,last:0};m[k].n++;if(o.status!=="cancelled")m[k].total+=Number(o.finalTotal||o.total||0);m[k].last=Math.max(m[k].last,o.createdAt||0);if(!m[k].name)m[k].name=o.name;});
+  const rows=Object.values(m).filter(c=>!q||(c.name+c.phone).toLowerCase().includes(q)).sort((a,b)=>b.last-a.last);
+  $("#custRows").innerHTML=rows.map(c=>`<tr><td>${c.name||""}</td><td class="num">${c.phone||""}</td><td class="num">${c.n}</td><td class="num">${fmt(c.total)}</td><td class="num">${dt(c.last)}</td><td><a class="btn wa sm" style="text-decoration:none" target="_blank" href="https://wa.me/${String(c.phone||"").replace(/\D/g,"").replace(/^0/,"20")}">WhatsApp</a></td></tr>`).join("")||`<tr><td colspan="6" class="empty">No customers yet.</td></tr>`;
+}
+$("#qc").oninput=renderCustomers;
+
+/* ---- products ---- */
+function renderProducts(){
+  const cat=catalogue(); const f=$("#fCat").value;
+  $("#pgrid").innerHTML=Object.entries(cat).filter(([,p])=>!f||p.cat===f).map(([id,p])=>`<div class="pcard ${p.active===false?"off":""}" data-id="${id}">
+    <img src="${p.img||""}" alt=""><span class="code">${p.code||id} · ${CATS[p.cat]||p.cat}</span>
+    <input class="pn" value="${(p.name||"").replace(/"/g,"&quot;")}" placeholder="Name"><input class="pp" type="number" value="${p.price||0}" placeholder="Price">
+    <label class="chk"><input class="pa" type="checkbox" ${p.active===false?"":"checked"}> active</label></div>`).join("");
+}
+$("#fCat").onchange=renderProducts;
+$("#pgrid").addEventListener("input",e=>{const c=e.target.closest(".pcard");if(c)dirty[c.dataset.id]=true;});
+$("#saveProducts").onclick=async()=>{
+  const cat=catalogue(); const up={};
+  document.querySelectorAll(".pcard").forEach(c=>{const id=c.dataset.id,base=cat[id];const name=c.querySelector(".pn").value.trim(),price=Number(c.querySelector(".pp").value)||0,active=c.querySelector(".pa").checked;
+    if(dirty[id]||name!==base.name||price!==Number(base.price)||active!==(base.active!==false)) up[id]={...(PRODUCTS[id]||{}),code:base.code,cat:base.cat,name,price,active,img:base.img||""};});
+  if(!Object.keys(up).length) return toast("Nothing changed");
+  await db.ref("products").update(up); dirty={}; toast(`Saved ${Object.keys(up).length} product(s)`);
+};
+$("#addProduct").onclick=()=>{
+  openDrawer("Add product",`<div><span class="label">Collection</span><select id="npCat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div>
+    <div class="f2"><div><span class="label">Name</span><input id="npName"></div><div><span class="label">Price (EGP)</span><input id="npPrice" type="number"></div></div>
+    <div><span class="label">Image URL</span><input id="npImg" placeholder="https://… (upload the photo to the site's img folder or any image host)"></div>
+    <div class="actions"><button class="btn" id="npSave">Add</button></div>`);
+  $("#npSave").onclick=async()=>{const cat=$("#npCat").value;const n=Object.keys(catalogue()).filter(k=>k.startsWith(cat+"-")).length+1;const id=`${cat}-${String(n).padStart(2,"0")}`;
+    await db.ref("products/"+id).set({code:`${CODE[cat]}-${String(n).padStart(2,"0")}`,cat,name:$("#npName").value.trim(),price:Number($("#npPrice").value)||0,img:$("#npImg").value.trim(),active:true});toast("Product added");closeDrawer();};
+};
+
+/* ---- settings ---- */
+$("#saveSettings").onclick=async()=>{await db.ref("settings").update({whatsapp:$("#sWa").value.replace(/\D/g,""),name:$("#sName").value.trim()});toast("Settings saved");};
+</script>
+</body>
+</html>
