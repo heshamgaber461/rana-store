@@ -37,9 +37,9 @@ const I = sku => `/images/catalog/${sku.toLowerCase()}.webp`;
 // Pictures of the opening section: the first is the large one.
 export const DEFAULT_BANNER = [{
   id: 'opening', image: I('W-03'), images: [I('W-03'), I('K-08'), I('E-10'), I('F-08'), I('W-07'), I('E-01')],
-  title: 'Tell the mirror about your day', titleAr: 'احكي للمراية عن يومك',
-  text: 'Say what the dress is like and where you will be. The mirror finds your bouquet, and you can hold it before Rana makes it.',
-  textAr: 'قولي الفستان عامل إزاي والمناسبة فين. المراية تلاقيلك بوكيهك، وتشوفيه في إيدك قبل ما رانا تعمله.',
+  title: 'Show us the dress. We find the bouquet.', titleAr: 'ورينا الفستان، نلاقيلك البوكيه',
+  text: 'Describe your day or add a photo. You get three of Rana’s bouquets that suit it, and you can see each one in your hands.',
+  textAr: 'احكيلنا عن يومك أو ضيفي صورة. هتلاقي ٣ بوكيهات من شغل رانا لايقين عليكي، وتشوفي كل واحد في إيدك.',
   cta: 'See the bouquets', ctaAr: 'شوفي البوكيهات', href: '/bouquets',
 }];
 
@@ -52,7 +52,7 @@ export const DEFAULT_CATEGORIES = [
 
 // Homepage blocks in the order they show. Each can be hidden.
 export const HOME_BLOCKS = {
-  banner: 'The mirror', categories: 'Shop by occasion', picks: 'Picked bouquets', tones: 'Shop by colour', how: 'How booking works', faq: 'Questions', contact: 'WhatsApp band',
+  banner: 'Find my bouquet', categories: 'Shop by occasion', picks: 'Picked bouquets', tones: 'Shop by colour', how: 'How booking works', faq: 'Questions', contact: 'WhatsApp band',
 };
 export const DEFAULT_HOME = Object.keys(HOME_BLOCKS).map(id => ({ id, on: true }));
 
@@ -73,7 +73,7 @@ export function migrate(db, media = []) {
   if (!Array.isArray(db.users) || !db.users.length) { db.users = [{ ...FIRST_ADMIN }]; changed = true; }
   if (!db.sessions || typeof db.sessions !== 'object') { db.sessions = {}; changed = true; }
   if (!Array.isArray(db.media) || !db.media.length) { db.media = JSON.parse(JSON.stringify(media)); changed = true; }
-  if (!Array.isArray(db.settings.banner) || db.settings.banner[0]?.title === 'A bouquet that stays as it was on the day') { db.settings.banner = JSON.parse(JSON.stringify(DEFAULT_BANNER)); changed = true; }
+  if (!Array.isArray(db.settings.banner) || ['A bouquet that stays as it was on the day', 'Tell the mirror about your day'].includes(db.settings.banner[0]?.title)) { db.settings.banner = JSON.parse(JSON.stringify(DEFAULT_BANNER)); changed = true; }
     for (const u of db.users) if (!ROLES[u.role]) { u.role = 'staff'; changed = true; }
   if (!Array.isArray(db.settings.categories)) { db.settings.categories = DEFAULT_CATEGORIES.map(c => ({ ...c })); changed = true; }
   if (!Array.isArray(db.settings.home)) { db.settings.home = DEFAULT_HOME.map(x => ({ ...x })); changed = true; }

@@ -39,7 +39,7 @@ const COPY = {
   engagement: { ar: ['بوكيه خطوبة', 'بوكيهات خطوبة بينك وموف وكحلي ونحاسي، مسكة إيد أو بلفة وفيونكة.'], en: ['Engagement bouquets', 'Engagement bouquets in pink, purple, navy and copper, hand-tied or wrapped with a bow.'] },
   fatiha: { ar: ['بوكيه قراية الفاتحة', 'بوكيهات ورد أحمر لقراية الفاتحة، من اللفة البسيطة للجامبو.'], en: ['Fatiha bouquets', 'Red rose bouquets for the Fatiha reading, from a simple wrap to jumbo.'] },
   'katb-ketab': { ar: ['بوكيه كتب الكتاب', 'بوكيهات كتب كتاب أبيض وأوف وايت، كريستال ولولي ودهبي.'], en: ['Katb Ketab bouquets', 'Katb Ketab bouquets in white and ivory, with crystal, pearl and gold.'] },
-  mirror: { ar: ['مراية رانا: اختاري بوكيهك', 'احكي للمراية عن الفستان والمناسبة، وشوفي البوكيه في إيدك بالكاميرا.'], en: ['The mirror: find your bouquet', 'Tell the mirror about the dress and the day, then hold the bouquet with your camera.'] },
+  mirror: { ar: ['لاقي بوكيهك على لون الفستان', 'احكيلنا عن الفستان والمناسبة أو ضيفي صورة، وشوفي البوكيه في إيدك بالكاميرا.'], en: ['Find the bouquet that suits your dress', 'Describe the dress and the day or add a photo, then see the bouquet in your hands with your camera.'] },
   track: { ar: ['تابعي أوردرك', 'اعرفي أوردرك وصل لفين.'], en: ['Track your order', 'See where your order is.'] },
 };
 export const intro = (cat, lang) => COPY[cat || 'all']?.[lang]?.[1] || '';

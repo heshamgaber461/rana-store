@@ -959,13 +959,13 @@ html, body { max-width: 100%; overflow-x: clip; }
 
 /* This studio's colours, last so they win. The same as the store. */
 :root, .os, .os-signin, .os-overlay {
-  --os-bg: #f6f6fa; --os-card: #ffffff; --os-ink: #1c1824; --os-ink-2: #453f52; --os-muted: #615c6d; --os-line: #e3e2eb; --os-line-2: #efeff6;
-  --os-ox: #2f2353; --os-ox-l: #e4e6f6; --os-gold: #a9a4dc; --os-tag: #dfe2f6; --os-tag-l: #f2f2fa; --os-soft: #fafafd; --os-field: #bcb8c8; --os-ox-d: #1f1739;
-  --os-rail: #ffffff; --os-rail-ink: #453f52; --os-rail-soft: #716c7f; --os-rail-brand: #2f2353; --os-rail-line: #e3e2eb; --os-rail-hover: #f6f6fb; --os-rail-on: #e9eaf7; --os-rail-on-ink: #2f2353;
+  --os-bg: #f7f5f4; --os-card: #ffffff; --os-ink: #171717; --os-ink-2: #454241; --os-muted: #625e5c; --os-line: #e6e1de; --os-line-2: #f2eeec;
+  --os-ox: #3f628f; --os-act: #bdd3f1; --os-ox-l: #e6eefa; --os-gold: #e0ab9a; --os-tag: #dbe7f8; --os-tag-l: #f1f5fc; --os-soft: #fbfaf9; --os-field: #c3bcb8; --os-ox-d: #a6c3ea;
+  --os-rail: #ffffff; --os-rail-ink: #454241; --os-rail-soft: #716c69; --os-rail-brand: #171717; --os-rail-line: #e6e1de; --os-rail-hover: #f7f5f4; --os-rail-on: #e6eefa; --os-rail-on-ink: #171717;
   --os-font: 'Plex Arabic', 'Instrument', 'Segoe UI', Tahoma, sans-serif; --os-serif: 'Plex Arabic', 'Instrument', 'Segoe UI', Tahoma, sans-serif;
 }
 .os-banner-bar[hidden] { display: none; } .os-slide-img-sm { min-height: 90px; }
-.os-avatar { background: var(--os-tag) !important; color: var(--os-ink) !important; } .os-top { background: rgba(255,255,255,.95); } .os-rail nav a.on { background: rgba(255,255,255,.14); } .os-drawer footer, .os-modal footer, .os-table th { background: var(--os-soft); } .os-btn { background: var(--os-ox) !important; border-color: var(--os-ox) !important; } .os-btn:hover { background: var(--os-ox-d) !important; border-color: var(--os-ox-d) !important; } .os-btn-ghost { background: #fff !important; border-color: var(--os-field) !important; } .os-btn-ghost:hover { background: var(--os-line-2) !important; } .os-seg button.on, .os-chips button.on { background: var(--os-ox); border-color: var(--os-ox); } .os-otop { background: var(--os-tag-l); }
+.os-avatar { background: var(--os-tag) !important; color: var(--os-ink) !important; } .os-top { background: rgba(255,255,255,.95); } .os-rail nav a.on { background: rgba(255,255,255,.14); } .os-drawer footer, .os-modal footer, .os-table th { background: var(--os-soft); } .os-btn { background: var(--os-act) !important; border-color: var(--os-act) !important; } .os-btn:hover { background: var(--os-ox-d) !important; border-color: var(--os-ox-d) !important; } .os-btn-ghost { background: #fff !important; border-color: var(--os-field) !important; } .os-btn-ghost:hover { background: var(--os-line-2) !important; } .os-seg button.on, .os-chips button.on { background: var(--os-act); border-color: var(--os-act); } .os-otop { background: var(--os-tag-l); }
 .os-timeline li { padding: 0 0 12px; padding-inline-start: 16px; } .os-timeline li::before { left: auto; inset-inline-start: -6px; } .os-drawer-body > .os-block { margin-top: 12px; }
 
 /* Menu and button colours come from the palette above. */
@@ -978,3 +978,6 @@ html, body { max-width: 100%; overflow-x: clip; }
 .os-rail-foot { border-color: var(--os-rail-line); } .os-rail-close { color: var(--os-rail-ink); }
 .os-signin-card .os-lang { margin-bottom: 18px; } .os-signin-card .os-brand span { color: var(--os-rail-brand); }
 .os-signin .os-link { border: 0; background: none; padding: 6px 0; font: inherit; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; } .os-signin .os-link:hover { text-decoration: underline; }
+
+/* Dark words on the light blue. */
+.os-btn:not(.os-btn-ghost), .os-seg button.on, .os-chips button.on { color: var(--os-ink) !important; } .os-signin .os-link { color: var(--os-ink); }

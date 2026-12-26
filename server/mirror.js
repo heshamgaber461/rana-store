@@ -88,7 +88,7 @@ export function mountMirror(app, { wrap, getDb, tooMany, ipOf, ai }) {
     if (ai) {
       try { const r = await askModel(ai, { text, photo, lang, products: pool }); heard = r.heard; picks = r.picks; from = 'ai'; } catch (e) { console.error('mirror', String(e?.message || e).slice(0, 200)); }
     }
-    if (!picks.length && !text) return res.status(503).json({ error: 'The mirror could not read the photo right now. Describe the dress in words and try again.' });
+    if (!picks.length && !text) return res.status(503).json({ error: 'We could not read the photo right now. Describe the dress in words and try again.' });
     for (const m of three(ranked.filter(x => !picks.some(k => k.p.sku === x.p.sku)))) { if (picks.length >= 3) break; picks.push({ p: m.p, why: plainWhy(m, lang) }); }
     res.json({ from, heard, picks: picks.map(x => ({ sku: x.p.sku, why: x.why })) });
   }));

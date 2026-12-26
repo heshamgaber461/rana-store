@@ -24,7 +24,7 @@ const ar = {
   all: 'كل البوكيهات', track: 'تابعي أوردرك', search: 'بحث', bag: 'اختياراتك', menu: 'القائمة', close: 'اقفل', lang: 'English',
   by: 'بتاعت الورد', from: 'من', bouquets: n => `${n} ${n >= 3 && n <= 10 ? 'بوكيهات' : 'بوكيه'}`,
   dateAsk: 'المناسبة إمتى؟', dateHint: 'اختاري اليوم ونقولك نلحق ولا لأ.', dateOk: d => `المعاد متاح. فاضل ${d} يوم.`, dateSoon: 'المعاد قريب. كلمينا على واتساب نشوف نقدر نعمل إيه.', dateFull: 'اليوم ده محجوز بالكامل. اختاري يوم تاني أو كلمينا.', datePast: 'التاريخ ده عدّى.', dateGo: 'شوفي البوكيهات', wa: 'كلمينا على واتساب', change: 'غيّري التاريخ',
-  mirror: 'المراية', holdIt: 'شوفيه في إيدك', studio: 'من استوديو رانا', studioText: 'صور حقيقية، من قدام مراية الاستوديو.',
+  mirror: 'لاقيلي بوكيه', holdIt: 'شوفيه في إيدك', studio: 'من استوديو رانا', studioText: 'صور حقيقية من شغلها.',
   occasions: 'المناسبة إيه؟', picks: 'مختارات', seeAll: 'شوفي الكل', tones: 'اختاري على لون الفستان', tonesText: 'دوسي على اللون ونوريكي البوكيهات اللي فيه.',
   how: 'الحجز بيمشي إزاي', steps: [['اختاري البوكيه والتاريخ', 'بنقولك على طول المعاد متاح ولا لأ.'], ['ابعتي الديبوزيت', '{deposit}٪ من تمن البوكيه بتحجز المعاد وبنبدأ الشغل.'], ['استلمي وادفعي الباقي', 'توصيل لأي محافظة، أو استلام مننا.']], example: 'مثال', exampleLine: (p, d, r) => `بوكيه بـ ${p}: ديبوزيت ${d}، والباقي ${r} عند الاستلام.`,
   faq: 'أسئلة بتتسأل كتير', contactTitle: 'مش لاقية اللي في دماغك؟', contactText: 'ابعتيلنا صورة الفستان أو الألوان اللي عاجباكي على واتساب ونساعدك تختاري.',
@@ -41,7 +41,7 @@ const en = {
   all: 'All bouquets', track: 'Track your order', search: 'Search', bag: 'Your picks', menu: 'Menu', close: 'Close', lang: 'عربي',
   by: 'The flower lady', from: 'From', bouquets: n => `${n} bouquet${n === 1 ? '' : 's'}`,
   dateAsk: 'When is the day?', dateHint: 'Pick the date and we tell you if we can make it.', dateOk: d => `The date is open. ${d} days to go.`, dateSoon: 'That is close. Message us on WhatsApp and we will see what we can do.', dateFull: 'That day is fully booked. Pick another or message us.', datePast: 'That date has passed.', dateGo: 'See the bouquets', wa: 'Message us on WhatsApp', change: 'Change the date',
-  mirror: 'The mirror', holdIt: 'See it in your hands', studio: 'From Rana’s studio', studioText: 'Real photos, taken in the studio mirror.',
+  mirror: 'Find my bouquet', holdIt: 'See it in your hands', studio: 'From Rana’s studio', studioText: 'Real photos of her work.',
   occasions: 'What is the occasion?', picks: 'Our picks', seeAll: 'See all', tones: 'Match it to the dress', tonesText: 'Tap a colour to see the bouquets that carry it.',
   how: 'How booking works', steps: [['Choose the bouquet and the date', 'You see at once if the date is open.'], ['Send the deposit', '{deposit}% of the bouquet price holds your date and starts the work.'], ['Receive it and pay the rest', 'Delivered to any governorate, or picked up from us.']], example: 'Example', exampleLine: (p, d, r) => `A bouquet at ${p}: ${d} deposit, and ${r} when you receive it.`,
   faq: 'Questions we get a lot', contactTitle: 'Have something else in mind?', contactText: 'Send us a photo of the dress or the colours you like on WhatsApp and we help you choose.',
@@ -58,6 +58,7 @@ export const T = { ar, en };
 
 // Messages from the server, in Arabic.
 export const SERVER_AR = {
+  'Please describe the day or add a photo of the dress.': 'احكي عن اليوم أو ضيفي صورة الفستان.', 'We could not read the photo right now. Describe the dress in words and try again.': 'مقدرناش نقرا الصورة دلوقتي. اوصفي الفستان بالكلام وجربي تاني.',
   'Please add the name.': 'اكتبي الاسم.', 'Please enter an Egyptian mobile number, like 010 1234 5678.': 'اكتبي رقم موبايل مصري صحيح، زي 01012345678.', 'Please check the email address.': 'راجعي الإيميل.', 'Please add the governorate and the address.': 'اختاري المحافظة واكتبي العنوان بالتفصيل.',
   'Please choose the date of the occasion.': 'اختاري تاريخ المناسبة.', 'This date has passed.': 'التاريخ ده عدّى.', 'Please check the date of the occasion.': 'راجعي تاريخ المناسبة.', 'This date is too close to book online. Message us on WhatsApp and we will see what we can do.': ar.dateSoon, 'This date is fully booked. Choose another date or message us on WhatsApp.': ar.dateFull,
   'One of the items is no longer available. Please refresh your bag.': 'فيه بوكيه مبقاش متاح. شيليه وجربي تاني.', 'This code is not valid.': 'الكود مش صحيح.', 'This code has ended.': 'الكود ده خلص.', 'This code is not active yet.': 'الكود ده لسه ما بدأش.', 'This code has been fully used.': 'الكود ده اتستخدم بالكامل.', 'Please type a code.': 'اكتبي الكود.',
