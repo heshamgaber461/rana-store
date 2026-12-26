@@ -25,7 +25,7 @@ export function defaultSite() {
     footer: {
       about: both(T.en.footAbout, T.ar.footAbout),
       columns: [{ id: 'shop', title: both(T.en.shop, T.ar.shop), auto: 'categories', links: [] }, { id: 'help', title: both(T.en.help, T.ar.help), auto: 'pages', links: [] }, { id: 'guides', title: both('Good to know', 'هتفيدك'), auto: 'guides', links: [] }],
-      visit: { title: both(T.en.reach, T.ar.reach), address: both('', ''), hours: both('', ''), phone: '01110355674', whatsapp: '01110355674', email: '' },
+      visit: { title: both(T.en.reach, T.ar.reach), address: both('', ''), hours: both('', ''), phone: '01110355674 / 01094789280', whatsapp: '01110355674', email: '' },
       social: [{ name: 'Facebook', url: 'https://www.facebook.com/rrana.gaber' }, { name: 'Facebook group', url: 'https://www.facebook.com/groups/1598520600401171/' }, { name: 'Instagram', url: 'https://www.instagram.com/rana.gaber.wedding.accessories/' }, { name: 'TikTok', url: 'https://www.tiktok.com/@ranagaberr' }, { name: 'X', url: 'https://x.com/rana_gaber1990' }],
       payments: both('', ''), copyright: 'Rana Gaber',
     },
