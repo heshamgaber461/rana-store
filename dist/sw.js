@@ -1,6 +1,6 @@
 // Rana Gaber OS: keeps a copy of the system on the device so it opens and the
 // till keeps selling without internet. Fresh data is always tried first.
-const BUILD = 'my4vr8j3';
+const BUILD = 'my4wbk72';
 const SHELL = `pl-shell-${BUILD}`;     // the app itself (this version)
 const MEDIA = 'pl-media';               // photos, fonts, icons
 const DATA = 'pl-data';                 // last copy of what the screens showed

@@ -105,12 +105,12 @@ export function mountBouquets(app, x) {
     if (customer.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) fail('Please check the email address.', 400, { field: 'email' });
     if (!Array.isArray(b.lines) || !b.lines.length || b.lines.length > 30) fail('Add at least one bouquet.');
     const fulfilment = b.fulfilment === 'pickup' ? 'pickup' : 'delivery';
-    if (fulfilment === 'delivery' && !staff && (!customer.area || customer.address.length < 5)) fail('Please add the governorate and the address.', 400, { field: 'address' });
+    if (fulfilment === 'delivery' && !staff && (!customer.area || customer.address.length < 5)) fail('Please add your city and address.', 400, { field: 'address' });
     const eventDate = clip(b.eventDate, 10);
-    if (!isDay(eventDate)) fail('Please choose the date of the occasion.', 400, { field: 'eventDate' });
+    if (!isDay(eventDate)) fail('Please choose the date.', 400, { field: 'eventDate' });
     const left = daysUntil(eventDate), info = bookingInfo(db);
     if (left < 0) fail('This date has passed.', 400, { field: 'eventDate' });
-    if (left > 730) fail('Please check the date of the occasion.', 400, { field: 'eventDate' });
+    if (left > 730) fail('Please check the date.', 400, { field: 'eventDate' });
     if (!staff && left < info.leadDays) fail('This date is too close to book online. Message us on WhatsApp and we will see what we can do.', 409, { field: 'eventDate', soon: true });
     if (!staff && info.closed.includes(eventDate)) fail('This date is fully booked. Choose another date or message us on WhatsApp.', 409, { field: 'eventDate', full: true });
 
@@ -223,7 +223,7 @@ export function mountBouquets(app, x) {
     if (['cancelled', 'returned', 'completed'].includes(saved.status)) return bad(res, 'This order is closed.', 409);
     const o = structuredClone(saved);   // changed only when everything checks out
     const before = JSON.stringify([o.eventDate, o.total, o.shipping, o.discount]);
-    if (b.eventDate !== undefined) { if (!isDay(b.eventDate)) return bad(res, 'Please choose the date of the occasion.'); o.eventDate = b.eventDate; }
+    if (b.eventDate !== undefined) { if (!isDay(b.eventDate)) return bad(res, 'Please choose the date.'); o.eventDate = b.eventDate; }
     if (EVENT_TYPES.includes(b.eventType)) o.eventType = b.eventType;
     if (['pickup', 'delivery'].includes(b.fulfilment)) { o.fulfilment = b.fulfilment; if (o.fulfilment === 'pickup') { o.shipping = 0; o.shippingTbd = false; } }
     for (const [k, n] of [['area', 60], ['address', 300], ['note', 600], ['internal', 600], ['cardText', 200]]) if (b[k] !== undefined) o[k] = clip(b[k], n);

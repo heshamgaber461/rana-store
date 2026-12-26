@@ -1,4 +1,5 @@
 // Data model shared by the API server and the offline demo build.
+import wording from './seed/wording.json' with { type: 'json' };
 import { assignBarcodes } from './barcode.js';
 import { defaultSite, defaultPages } from '../src/lib/content.js';
 export const LOCATIONS = [
@@ -37,9 +38,9 @@ const I = sku => `/images/catalog/${sku.toLowerCase()}.webp`;
 // Pictures of the opening section: the first is the large one.
 export const DEFAULT_BANNER = [{
   id: 'opening', image: I('W-03'), images: [I('W-03'), I('K-08'), I('E-10'), I('F-08'), I('W-07'), I('E-01')],
-  title: 'Show us the dress. We find the bouquet.', titleAr: 'ورينا الفستان، نلاقيلك البوكيه',
-  text: 'Describe your day or add a photo. You get three of Rana’s bouquets that suit it, and you can see each one in your hands.',
-  textAr: 'احكيلنا عن يومك أو ضيفي صورة. هتلاقي ٣ بوكيهات من شغل رانا لايقين عليكي، وتشوفي كل واحد في إيدك.',
+  title: 'Show us your dress. We find your bouquet.', titleAr: 'ورينا فستانك، نلاقيلك بوكيهك',
+  text: 'Write a few words or add a photo. We show you 3 bouquets that look good with your dress. Then open your camera and see them in your hands.',
+  textAr: 'اكتبي كلمتين أو حطي صورة. هنوريكي ٣ بوكيهات يليقوا على فستانك، وافتحي الكاميرا وشوفيهم في إيدك.',
   cta: 'See the bouquets', ctaAr: 'شوفي البوكيهات', href: '/bouquets',
 }];
 
@@ -68,12 +69,19 @@ export const DEFAULT_BOOKING = { depositPct: 40, leadDays: 7, maxPerDay: 0, bloc
 
 // Brings a saved database up to the current shape without touching orders,
 // stock or clients.
+// Texts that were made simpler: a saved text changes only if the owner has not edited it.
+function newWording(db) {
+  const walk = o => { for (const k of Object.keys(o || {})) { const v = o[k]; if (typeof v === 'string') { if (Object.hasOwn(wording.text, v)) o[k] = wording.text[v]; } else if (v && typeof v === 'object') walk(v); } };
+  walk(db.settings.site); walk(db.settings.pages);
+  for (const p of db.products || []) for (const [k, [was, now]] of Object.entries(wording.products[p.sku] || {})) if (p[k] === was) p[k] = now;
+}
 export function migrate(db, media = []) {
   let changed = false;
+  if ((db.meta ||= {}).wording !== 2) { if (db.settings) newWording(db); db.meta.wording = 2; changed = true; }
   if (!Array.isArray(db.users) || !db.users.length) { db.users = [{ ...FIRST_ADMIN }]; changed = true; }
   if (!db.sessions || typeof db.sessions !== 'object') { db.sessions = {}; changed = true; }
   if (!Array.isArray(db.media) || !db.media.length) { db.media = JSON.parse(JSON.stringify(media)); changed = true; }
-  if (!Array.isArray(db.settings.banner) || ['A bouquet that stays as it was on the day', 'Tell the mirror about your day'].includes(db.settings.banner[0]?.title)) { db.settings.banner = JSON.parse(JSON.stringify(DEFAULT_BANNER)); changed = true; }
+  if (!Array.isArray(db.settings.banner) || ['A bouquet that stays as it was on the day', 'Tell the mirror about your day', 'Show us the dress. We find the bouquet.'].includes(db.settings.banner[0]?.title)) { db.settings.banner = JSON.parse(JSON.stringify(DEFAULT_BANNER)); changed = true; }
     for (const u of db.users) if (!ROLES[u.role]) { u.role = 'staff'; changed = true; }
   if (!Array.isArray(db.settings.categories)) { db.settings.categories = DEFAULT_CATEGORIES.map(c => ({ ...c })); changed = true; }
   if (!Array.isArray(db.settings.home)) { db.settings.home = DEFAULT_HOME.map(x => ({ ...x })); changed = true; }

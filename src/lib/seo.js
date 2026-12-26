@@ -33,14 +33,14 @@ export function resolve(path, cats = CATEGORIES, pages = []) {
 export const cleanHref = (href = '/') => String(href).replace(/^#/, '') || '/';
 
 const COPY = {
-  home: { ar: ['بوكيهات فرح وخطوبة هاند ميد | رانا جابر، بتاعت الورد', 'بوكيهات هاند ميد للفرح والخطوبة وقراية الفاتحة وكتب الكتاب. احجزي بديبوزيت {deposit}٪ والتوصيل لكل محافظات مصر.'], en: ['Handmade wedding and engagement bouquets in Egypt | Rana Gaber', 'Handmade bouquets for weddings, engagements, Fatiha and Katb Ketab. Reserve with a {deposit}% deposit, delivered to every governorate in Egypt.'] },
-  all: { ar: ['كل البوكيهات بالأسعار', 'كل بوكيهات رانا جابر بالصور والأسعار: مسكات عروسة وبوكيهات بلفة، بكل الألوان.'], en: ['All bouquets and prices', 'Every Rana Gaber bouquet with photos and prices: hand-tied and wrapped, in every colour.'] },
-  wedding: { ar: ['بوكيه عروسة للفرح', 'بوكيهات فرح أبيض وأوف وايت: توليب وكالا وبيوني وورد، بكريستال ولولي أو سادة.'], en: ['Wedding bouquets', 'White and ivory wedding bouquets: tulip, calla, peony and rose, with crystal and pearls or plain.'] },
-  engagement: { ar: ['بوكيه خطوبة', 'بوكيهات خطوبة بينك وموف وكحلي ونحاسي، مسكة إيد أو بلفة وفيونكة.'], en: ['Engagement bouquets', 'Engagement bouquets in pink, purple, navy and copper, hand-tied or wrapped with a bow.'] },
-  fatiha: { ar: ['بوكيه قراية الفاتحة', 'بوكيهات ورد أحمر لقراية الفاتحة، من اللفة البسيطة للجامبو.'], en: ['Fatiha bouquets', 'Red rose bouquets for the Fatiha reading, from a simple wrap to jumbo.'] },
-  'katb-ketab': { ar: ['بوكيه كتب الكتاب', 'بوكيهات كتب كتاب أبيض وأوف وايت، كريستال ولولي ودهبي.'], en: ['Katb Ketab bouquets', 'Katb Ketab bouquets in white and ivory, with crystal, pearl and gold.'] },
-  mirror: { ar: ['لاقي بوكيهك على لون الفستان', 'احكيلنا عن الفستان والمناسبة أو ضيفي صورة، وشوفي البوكيه في إيدك بالكاميرا.'], en: ['Find the bouquet that suits your dress', 'Describe the dress and the day or add a photo, then see the bouquet in your hands with your camera.'] },
-  track: { ar: ['تابعي أوردرك', 'اعرفي أوردرك وصل لفين.'], en: ['Track your order', 'See where your order is.'] },
+  home: { ar: ['بوكيهات فرح وخطوبة هاند ميد | رانا جابر، بتاعت الورد', 'بوكيهات هاند ميد للفرح والخطوبة وقراية الفاتحة وكتب الكتاب. احجزي بديبوزيت {deposit}٪ وبنوصّل لكل مصر.'], en: ['Handmade wedding and engagement bouquets in Egypt | Rana Gaber', 'Handmade bouquets for weddings, engagements, Fatiha and Katb Ketab. Pay {deposit}% to book. We deliver all over Egypt.'] },
+  all: { ar: ['كل البوكيهات بالأسعار', 'كل بوكيهات رانا جابر بالصور والأسعار، وبكل الألوان.'], en: ['All bouquets and prices', 'All Rana Gaber bouquets with photos and prices, in every colour.'] },
+  wedding: { ar: ['بوكيه عروسة للفرح', 'بوكيهات فرح أبيض وأوف وايت: توليب وكالا وبيوني وورد، بكريستال ولولي أو سادة.'], en: ['Wedding bouquets', 'White and off-white wedding bouquets: tulips, callas, peonies and roses, simple or with crystals and pearls.'] },
+  engagement: { ar: ['بوكيه خطوبة', 'بوكيهات خطوبة بينك وموف وكحلي ونحاسي، مسكة إيد أو بلفة وفيونكة.'], en: ['Engagement bouquets', 'Engagement bouquets in pink, purple, navy and copper, small or big.'] },
+  fatiha: { ar: ['بوكيه قراية الفاتحة', 'بوكيهات ورد أحمر لقراية الفاتحة، من اللفة البسيطة للجامبو.'], en: ['Fatiha bouquets', 'Red rose bouquets for your Fatiha, from small to extra large.'] },
+  'katb-ketab': { ar: ['بوكيه كتب الكتاب', 'بوكيهات كتب كتاب أبيض وأوف وايت، كريستال ولولي ودهبي.'], en: ['Katb Ketab bouquets', 'White and off-white Katb Ketab bouquets with crystals, pearls and gold.'] },
+  mirror: { ar: ['لاقي بوكيهك على لون الفستان', 'قوليلنا فستانك عامل إزاي أو حطي صورة، وشوفي البوكيه في إيدك بالكاميرا.'], en: ['Find a bouquet for your dress', 'Tell us about your dress or add a photo, then see the bouquet in your hands with your camera.'] },
+  track: { ar: ['أوردري فين؟', 'اعرفي أوردرك وصل لفين.'], en: ['Follow my order', 'See where your order is.'] },
 };
 export const intro = (cat, lang) => COPY[cat || 'all']?.[lang]?.[1] || '';
 const abs = src => (src?.startsWith('http') ? src : SITE + encodeURI(src || ''));

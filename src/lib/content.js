@@ -9,7 +9,7 @@ export const fill = (text, booking = {}, lang = 'ar') => String(text || '').repl
 
 export function defaultSite() {
   return {
-    announce: { on: true, seconds: 5, items: [both('Delivery to every governorate in Egypt', 'توصيل لكل محافظات مصر'), both('A {deposit}% deposit holds your date', 'ديبوزيت {deposit}٪ بيحجز معادك')] },
+    announce: { on: true, seconds: 5, items: [both('We deliver all over Egypt', 'بنوصّل لكل مصر'), both('Pay {deposit}% now to book your day', 'ادفعي {deposit}٪ ديبوزيت واحجزي يومك')] },
     nav: [
       { id: 'all', kind: 'all', on: true, desktop: true },
       ...['wedding', 'engagement', 'fatiha', 'katb-ketab'].map(c => ({ id: `cat-${c}`, kind: 'category', ref: c, on: true, desktop: true })),
@@ -33,24 +33,24 @@ const q = (i, en, enText, ar, arText) => ({ id: `q${i}`, type: 'question', en, e
 export function defaultPages() {
   return [
     { id: 'booking', path: '/help/booking', title: both('Booking and deposit', 'الحجز والديبوزيت'), kicker: both('', ''), visible: true, footer: true, system: true, blocks: [
-      h('b1', 'How to reserve', 'تحجزي إزاي'), p('b2', 'Choose the bouquet, the date of the occasion and how you want to receive it, then confirm. We save the order at once and show you the deposit.', 'اختاري البوكيه وتاريخ المناسبة وطريقة الاستلام وأكدي. الأوردر بيتسجل على طول وبنوريكي قيمة الديبوزيت.'),
-      h('b3', 'The deposit', 'الديبوزيت'), p('b4', 'A deposit of {deposit}% of the bouquet price holds the date and starts the work. The rest is paid when you receive the bouquet. The delivery fee is not part of the deposit.', 'ديبوزيت {deposit}٪ من تمن البوكيه بيحجز المعاد وبنبدأ الشغل. الباقي بيتدفع عند الاستلام. مصاريف التوصيل مش داخلة في الديبوزيت.'),
-      h('b5', 'Changing the date', 'تغيير المعاد'), p('b6', 'Message us on WhatsApp as early as you can with your order number, and we tell you if the new date is open.', 'كلمينا على واتساب في أقرب وقت برقم الأوردر، ونقولك المعاد الجديد متاح ولا لأ.'),
-      h('b7', 'Handmade means small differences', 'الشغل اليدوي'), p('b8', 'Every bouquet is made by hand for your order, so it can differ slightly from the photo in the placing of the flowers or the wrap.', 'كل بوكيه بيتعمل بالإيد مخصوص لأوردرك، فممكن يبقى فيه فرق بسيط عن الصورة في ترتيب الورد أو اللفة.')] },
+      h('b1', 'How to book', 'تحجزي إزاي'), p('b2', 'Choose the bouquet and your date. Tell us how you want to get it. Then book. We show you how much to pay now.', 'اختاري البوكيه والتاريخ، وقوليلنا هتاخديه إزاي، واحجزي. هنوريكي تدفعي كام دلوقتي.'),
+      h('b3', 'The deposit', 'الديبوزيت'), p('b4', 'You pay {deposit}% of the bouquet price first. Then we save your day and start. You pay the rest when you get the bouquet. Delivery is extra.', 'بتدفعي {deposit}٪ من تمن البوكيه الأول، وبنحجزلك اليوم ونبدأ. الباقي لما تستلمي البوكيه. والتوصيل حسابه لوحده.'),
+      h('b5', 'Do you want to change the date?', 'عايزة تغيّري المعاد؟'), p('b6', 'Send us your order number on WhatsApp as soon as you can. We will tell you if the new date is OK.', 'ابعتيلنا رقم الأوردر على واتساب بسرعة، ونقولك اليوم الجديد ينفع ولا لأ.'),
+      h('b7', 'We make it by hand', 'شغل إيد'), p('b8', 'We make every bouquet by hand for you. So the flowers or the wrap can be a little different from the photo.', 'كل بوكيه بنعمله بإيدينا مخصوص ليكي، فممكن الورد أو اللفة يفرقوا حاجة بسيطة عن الصورة.')] },
     { id: 'delivery', path: '/help/delivery', title: both('Delivery and pickup', 'التوصيل والاستلام'), kicker: both('', ''), visible: true, footer: true, system: true, blocks: [
-      h('d1', 'Delivery', 'التوصيل'), p('d2', 'We deliver to every governorate in Egypt. The fee depends on where you are: it shows at booking, or we confirm it with you on WhatsApp before the bouquet leaves.', 'بنوصّل لكل محافظات مصر. المصاريف حسب مكانك: بتظهرلك وإنتي بتحجزي، أو بنأكدها معاكي على واتساب قبل ما البوكيه يخرج.'),
-      h('d3', 'Pickup', 'الاستلام'), p('d4', 'You can pick the bouquet up from us. We send you the place and time on WhatsApp.', 'تقدري تستلمي البوكيه مننا. بنبعتلك المكان والمعاد على واتساب.'),
-      h('d5', 'When it arrives', 'لما يوصلك'), p('d6', 'Open the box and check the bouquet when you receive it. If anything is wrong, send us a photo on WhatsApp straight away.', 'افتحي العلبة وبصي على البوكيه وقت الاستلام. لو فيه أي مشكلة ابعتيلنا صورة على واتساب على طول.')] },
+      h('d1', 'Delivery', 'التوصيل'), p('d2', 'We deliver all over Egypt. The price depends on where you live. You see it when you book, or we tell you on WhatsApp.', 'بنوصّل لكل مصر. السعر حسب إنتي ساكنة فين، بتشوفيه وإنتي بتحجزي أو نقولهولك على واتساب.'),
+      h('d3', 'Take it yourself', 'تيجي تاخديه'), p('d4', 'You can come and take your bouquet. We send you the place and the time on WhatsApp.', 'ممكن تيجي تاخدي البوكيه بنفسك. بنبعتلك المكان والمعاد على واتساب.'),
+      h('d5', 'When you get it', 'لما يوصلك'), p('d6', 'Open the box and look at the bouquet. If something is wrong, send us a photo on WhatsApp right away.', 'افتحي العلبة وبصي على البوكيه. لو فيه حاجة غلط ابعتيلنا صورة على واتساب على طول.')] },
     { id: 'faq', path: '/faq', title: both('Questions', 'أسئلة بتتسأل كتير'), kicker: both('', ''), visible: true, footer: true, system: true, blocks: [
-      q(1, 'Are the flowers real or artificial?', 'Artificial flowers, arranged by hand. The bouquet keeps its shape and you can keep it after the day.', 'الورد طبيعي ولا صناعي؟', 'ورد صناعي متنسق بالإيد. البوكيه بيفضل بشكله وتقدري تحتفظي بيه بعد المناسبة.'),
-      q(2, 'How early should I book?', 'At least {days} days before the occasion. If your date is closer, message us on WhatsApp first.', 'أحجز قبلها بقد إيه؟', 'قبل المناسبة بـ {days} أيام على الأقل. لو المعاد أقرب من كده كلمينا على واتساب الأول.'),
-      q(3, 'How much is the deposit?', '{deposit}% of the bouquet price. The rest is paid when you receive it.', 'الديبوزيت كام؟', '{deposit}٪ من تمن البوكيه، والباقي عند الاستلام.'),
-      q(4, 'Do you deliver everywhere?', 'Yes, to every governorate in Egypt. The fee depends on the place.', 'بتوصلوا كل المحافظات؟', 'أيوه، لكل محافظات مصر. ومصاريف التوصيل حسب المكان.'),
-      q(5, 'Can I ask for a change in the bouquet?', 'Write it in the note when you book, or send it on WhatsApp. We tell you if it can be done and if the price changes.', 'ينفع أغيّر حاجة في البوكيه؟', 'اكتبيها في الملاحظات وإنتي بتحجزي أو ابعتيها على واتساب، ونقولك تتعمل ولا لأ ولو السعر هيتغير.'),
-      q(6, 'How do I follow my order?', 'From “Track your order” with the order number and your mobile.', 'أتابع الأوردر إزاي؟', 'من صفحة تابعي أوردرك، برقم الأوردر والموبايل.')] },
+      q(1, 'Are the flowers real?', 'No, they are artificial. They do not die, so you can keep your bouquet after your day.', 'الورد طبيعي؟', 'لأ، صناعي. مابيدبلش، فتقدري تخلي البوكيه عندك ذكرى.'),
+      q(2, 'When should I book?', 'Book {days} days before your day, or more. If your day is sooner, chat with us on WhatsApp first.', 'أحجز قبلها بقد إيه؟', 'قبلها بـ {days} أيام أو أكتر. لو يومك أقرب من كده كلمينا على واتساب الأول.'),
+      q(3, 'How much do I pay now?', 'You pay {deposit}% of the price now. You pay the rest when you get it.', 'أدفع كام دلوقتي؟', '{deposit}٪ من تمن البوكيه، والباقي لما تستلميه.'),
+      q(4, 'Do you deliver to my city?', 'Yes, we deliver all over Egypt. The price depends on where you live.', 'بتوصّلوا عندي؟', 'أيوه، بنوصّل لكل مصر. والسعر حسب إنتي ساكنة فين.'),
+      q(5, 'Can I change something in the bouquet?', 'Yes, ask us. Write it when you book, or send it on WhatsApp. We tell you if we can do it and how much it costs.', 'ينفع أغيّر حاجة في البوكيه؟', 'اسألينا. اكتبيها وإنتي بتحجزي أو ابعتيها على واتساب، ونقولك ينفع ولا لأ وبكام.'),
+      q(6, 'Where is my order?', 'Open “Follow my order”. Write your order number and your phone number.', 'أعرف أوردري فين إزاي؟', 'افتحي صفحة «أوردري فين؟» واكتبي رقم الأوردر والموبايل.')] },
     { id: 'privacy', path: '/help/privacy', title: both('Privacy', 'الخصوصية'), kicker: both('', ''), visible: true, footer: true, system: true, blocks: [
-      p('p1', 'We use your name, mobile and address only to make and deliver your order and to talk to you about it. We do not sell them. The site may use Meta, TikTok and Google tools to measure visits and ads.', 'بنستخدم اسمك وموبايلك وعنوانك عشان ننفذ الأوردر ونوصّله ونكلمك عنه بس، ومش بنبيعهم لحد. الموقع ممكن يستخدم أدوات ميتا وتيك توك وجوجل لقياس الزيارات والإعلانات.'),
-      p('p2', 'To see or delete your details, message us on WhatsApp.', 'لو عايزة تشوفي بياناتك أو تمسحيها، كلمينا على واتساب.')] },
+      p('p1', 'We use your name, phone and address only for your order. We do not sell them. If you add a photo of your dress, our AI tool looks at it to choose bouquets and we do not save it. Our site can use Meta, TikTok and Google tools to count visits and ads.', 'بنستخدم اسمك وموبايلك وعنوانك عشان الأوردر بس، ومش بنبيعهم لحد. لو ضفتي صورة فستانك، الذكاء الاصطناعي بيبص عليها عشان يختارلك ومش بنحتفظ بيها. والموقع ممكن يستخدم أدوات ميتا وتيك توك وجوجل عشان نعد الزيارات والإعلانات.'),
+      p('p2', 'Do you want to see or delete your information? Chat with us on WhatsApp.', 'لو عايزة تشوفي بياناتك أو تمسحيها، كلمينا على واتساب.')] },
   ];
 }
 

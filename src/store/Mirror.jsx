@@ -10,14 +10,14 @@ export const cut = p => (canHold(p) ? `/images/cut/${p.sku.toLowerCase()}.webp` 
 
 const X_ = {
   en: {
-    ph: 'Ivory lace, evening hall, something with pearls, under 1,500', label: 'The dress, the place, the colours, your budget', ask: 'Find my bouquet', asking: 'Looking', photo: 'Add a photo of the dress', photoOn: 'Photo added', drop: 'Remove the photo',
-    note: 'We do not keep the photo.', tries: ['Small Katb Ketab at home, simple white', 'Navy engagement dress, big wrapped bouquet', 'Garden wedding, soft pinks'], again: 'Start again', yours: 'Three that suit you', all: 'See one in your hands',
-    hold: 'See it in your hands', see: 'See this bouquet', cam: 'Use my camera', up: 'Use a photo', back: 'Back to the bouquet', save: 'Save the picture', bigger: 'Bigger', smaller: 'Smaller', move: 'Drag the bouquet to your hands. The picture stays on your phone.', noCam: 'The camera did not open. Allow it in the browser, or use a photo.', next: 'Next bouquet', holdH: 'See it in your hands', bouquet: 'Bouquet', pick: 'Choose another',
+    ph: 'White lace dress, big hall, I like pearls, 1,500 or less', label: 'Tell us about your dress, the place and your budget', ask: 'Find my bouquet', asking: 'One moment', photo: 'Add a photo of your dress', photoOn: 'Photo added', drop: 'Remove the photo',
+    note: 'We do not save your photo.', tries: ['Small Katb Ketab at home, simple white', 'Navy engagement dress, big bouquet', 'Wedding in a garden, light pink'], again: 'Start again', yours: '3 bouquets for you', all: 'See one in your hands',
+    hold: 'See it in your hands', see: 'See this bouquet', cam: 'Use my camera', up: 'Use a photo', back: 'Go back', save: 'Save the photo', bigger: 'Bigger', smaller: 'Smaller', move: 'Move the bouquet to your hands. The photo stays on your phone.', noCam: 'The camera did not open. Press Allow, or use a photo.', next: 'Next bouquet', holdH: 'See it in your hands', bouquet: 'Bouquet', pick: 'Choose another',
   },
   ar: {
-    ph: 'دانتيل أوف وايت، قاعة بالليل، حاجة فيها لولي، لحد ١٥٠٠', label: 'الفستان، المكان، الألوان، وميزانيتك', ask: 'لاقيلي بوكيه', asking: 'بندوّر', photo: 'ضيفي صورة الفستان', photoOn: 'الصورة اتضافت', drop: 'شيلي الصورة',
-    note: 'مش بنحتفظ بالصورة.', tries: ['كتب كتاب صغير في البيت، أبيض بسيط', 'فستان خطوبة كحلي وبوكيه كبير بلفة', 'فرح في جنينة وبينك هادي'], again: 'ابدأي من الأول', yours: 'تلاتة لايقين عليكي', all: 'شوفي بوكيه في إيدك',
-    hold: 'شوفيه في إيدك', see: 'شوفي البوكيه', cam: 'افتحي الكاميرا', up: 'استخدمي صورة', back: 'ارجعي للبوكيه', save: 'احفظي الصورة', bigger: 'كبّري', smaller: 'صغّري', move: 'اسحبي البوكيه لحد إيدك. الصورة بتفضل على موبايلك.', noCam: 'الكاميرا مفتحتش. اسمحيلها من المتصفح أو استخدمي صورة.', next: 'البوكيه اللي بعده', holdH: 'شوفيه في إيدك', bouquet: 'البوكيه', pick: 'اختاري غيره',
+    ph: 'فستان دانتيل أبيض، قاعة كبيرة، بحب اللولي، لحد ١٥٠٠', label: 'قوليلنا فستانك عامل إزاي، والمناسبة فين، وميزانيتك كام', ask: 'لاقيلي بوكيه', asking: 'ثواني', photo: 'حطي صورة فستانك', photoOn: 'الصورة اتضافت', drop: 'شيلي الصورة',
+    note: 'مش بنحفظ صورتك.', tries: ['كتب كتاب صغير في البيت، أبيض بسيط', 'فستان خطوبة كحلي وبوكيه كبير', 'فرح في جنينة وبينك فاتح'], again: 'ابدأي من الأول', yours: '٣ بوكيهات ليكي', all: 'شوفي بوكيه في إيدك',
+    hold: 'شوفيه في إيدك', see: 'شوفي البوكيه', cam: 'افتحي الكاميرا', up: 'استخدمي صورة', back: 'ارجعي', save: 'احفظي الصورة', bigger: 'كبّري', smaller: 'صغّري', move: 'حرّكي البوكيه لحد إيدك. الصورة بتفضل على موبايلك إنتي بس.', noCam: 'الكاميرا مفتحتش. دوسي سماح، أو استخدمي صورة.', next: 'البوكيه اللي بعده', holdH: 'شوفيه في إيدك', bouquet: 'البوكيه', pick: 'اختاري غيره',
   },
 };
 
