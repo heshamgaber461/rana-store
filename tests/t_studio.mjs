@@ -23,7 +23,7 @@ r = await call('PUT', '/admin/products/W-01/recipe', { recipe: [{ sku: 'W-02-OS'
 ok(!JSON.stringify((await call('GET', '/catalog', null, '')).d).includes(tul), 'recipe not public');
 // website order rules
 const body = (x = {}) => ({ lines: [{ sku: 'W-01-OS', qty: 1, price: 1, note: 'شريطة أوف وايت' }], customer: { name: 'منى أحمد', phone: '٠١٠٠٠٠٠٠١١١', area: 'Cairo', address: 'شارع التجربة ١٢' }, fulfilment: 'delivery', eventDate: day(30), eventType: 'wedding', payment: 'instapay', ...x });
-r = await call('POST', '/orders', body({ eventDate: day(2) }), ''); ok(r.s === 409 && r.d.soon, 'too soon refused');
+r = await call('POST', '/orders', body({ eventDate: day(2) }), ''); ok(r.s === 409 && r.d.soon, 'too soon refused'); ok(first.booking.leadDays === 3, 'three days before');
 r = await call('POST', '/orders', body({ eventDate: '' }), ''); ok(r.s === 400 && r.d.field === 'eventDate', 'date needed');
 r = await call('POST', '/orders', body({ customer: { name: 'x', phone: '123' } }), ''); ok(r.s === 400 && r.d.field === 'phone', 'phone checked');
 r = await call('POST', '/orders', body({ ref: 'abc' }), ''); ok(r.s === 201, 'order ' + JSON.stringify(r.d)); const o1 = r.d;

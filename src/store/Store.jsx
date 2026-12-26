@@ -95,7 +95,7 @@ export default function Store({ url }) {
 
   const ctx = useMemo(() => {
     const products = data?.products || [], s = data?.settings || {};
-    return { t, lang, products, settings: s, booking: withPrices(data?.booking || { depositPct: 100, leadDays: 7, closed: [] }, products), cats: (s.categories || CATEGORIES).filter(c => c.visible !== false), pages: s.pages || [], wa: s.boutique?.whatsapp || s.boutique?.phone || '01110355674' };
+    return { t, lang, products, settings: s, booking: withPrices(data?.booking || { depositPct: 100, leadDays: 3, closed: [] }, products), cats: (s.categories || CATEGORIES).filter(c => c.visible !== false), pages: s.pages || [], wa: s.boutique?.whatsapp || s.boutique?.phone || '01110355674' };
   }, [data, lang, t]);
   Object.assign(ctx, { day, setDay });
   const lines = bag.map(x => ({ ...x, p: ctx.products.find(p => p.variants[0]?.sku === x.sku) })).filter(x => x.p);

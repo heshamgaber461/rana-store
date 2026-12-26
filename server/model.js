@@ -67,7 +67,7 @@ export const DEFAULT_ZONES = [
   ['Sohag', 'سوهاج'], ['Qena', 'قنا'], ['Luxor', 'الأقصر'], ['Aswan', 'أسوان'], ['Red Sea', 'البحر الأحمر'], ['South Sinai', 'جنوب سيناء'], ['North Sinai', 'شمال سيناء'], ['Matrouh', 'مطروح'], ['New Valley', 'الوادي الجديد'],
 ].map(([area, ar]) => ({ area, ar, fee: null, days: '' }));
 
-export const DEFAULT_BOOKING = { depositPct: 100, leadDays: 7, maxPerDay: 0, blocked: [] };
+export const DEFAULT_BOOKING = { depositPct: 100, leadDays: 3, maxPerDay: 0, blocked: [] };
 
 // Brings a saved database up to the current shape without touching orders,
 // stock or clients.
@@ -96,6 +96,8 @@ export function migrate(db, media = []) {
   let changed = false;
   if (((db.meta ||= {}).wording || 1) < 2) { if (db.settings) newWording(db); db.meta.wording = 2; changed = true; }
   if (db.meta.wording < 3) { if (db.settings) payFirst(db); db.meta.wording = 3; changed = true; }
+  // Three days are enough to make a bouquet.
+  if (db.meta.wording < 4) { if (db.settings?.booking?.leadDays === 7) db.settings.booking.leadDays = 3; db.meta.wording = 4; changed = true; }
   if (!Array.isArray(db.users) || !db.users.length) { db.users = [{ ...FIRST_ADMIN }]; changed = true; }
   if (!db.sessions || typeof db.sessions !== 'object') { db.sessions = {}; changed = true; }
   if (!Array.isArray(db.media) || !db.media.length) { db.media = JSON.parse(JSON.stringify(media)); changed = true; }

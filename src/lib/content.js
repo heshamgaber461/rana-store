@@ -10,7 +10,7 @@ const PAY = {
   en: d => (d >= 100 ? ['the full price', ''] : [`${d}% of the price`, ' You pay the rest before we send the bouquet.']),
   ar: d => (d >= 100 ? ['تمن البوكيه كله', ''] : [`${AR(d)}٪ من تمن البوكيه`, ' والباقي قبل ما نبعت البوكيه.']),
 };
-export const fill = (text, booking = {}, lang = 'ar') => String(text || '').replace(/\{pay\}/g, PAY[lang === 'ar' ? 'ar' : 'en'](booking.depositPct ?? 100)[0]).replace(/\{rest\}/g, PAY[lang === 'ar' ? 'ar' : 'en'](booking.depositPct ?? 100)[1]).replace(/\{(min|max)\}/g, (_, k) => (booking[k] == null ? '' : lang === 'ar' ? `${AR(booking[k])} ج.م` : `EGP ${Number(booking[k]).toLocaleString('en-US')}`)).replace(/\{deposit\}/g, lang === 'ar' ? AR(booking.depositPct ?? 100) : booking.depositPct ?? 100).replace(/\{days\}/g, lang === 'ar' ? AR(booking.leadDays ?? 7) : booking.leadDays ?? 7);
+export const fill = (text, booking = {}, lang = 'ar') => String(text || '').replace(/\{pay\}/g, PAY[lang === 'ar' ? 'ar' : 'en'](booking.depositPct ?? 100)[0]).replace(/\{rest\}/g, PAY[lang === 'ar' ? 'ar' : 'en'](booking.depositPct ?? 100)[1]).replace(/\{(min|max)\}/g, (_, k) => (booking[k] == null ? '' : lang === 'ar' ? `${AR(booking[k])} ج.م` : `EGP ${Number(booking[k]).toLocaleString('en-US')}`)).replace(/\{deposit\}/g, lang === 'ar' ? AR(booking.depositPct ?? 100) : booking.depositPct ?? 100).replace(/\{days\}/g, lang === 'ar' ? AR(booking.leadDays ?? 3) : booking.leadDays ?? 3);
 
 export function defaultSite() {
   return {
