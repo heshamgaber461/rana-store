@@ -385,7 +385,6 @@ function Brand({ s, notify, reload }) {
         <label className="os-btn os-btn-ghost">Upload logo<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={e => upload(e.target.files?.[0])} /></label>
         {s.logo && <button className="os-btn os-btn-ghost" onClick={async () => { await api('/admin/logo', { method: 'PUT', body: { dataUrl: '' } }); notify('Logo removed'); reload(); }}>Remove</button>}
       </div>
-      <p className="os-muted os-small">Website colours follow the brand: brass #C9A45C, deep brass #8C6A2C, charcoal #1F1D1B on warm ivory, and every product on the studio backdrop.</p>
     </section>
   );
 }
