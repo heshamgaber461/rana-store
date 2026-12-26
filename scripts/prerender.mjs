@@ -75,7 +75,7 @@ for (const lang of ['ar', 'en']) {
       .replace(/<html[^>]*>/, `<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">`)
       .replace(/<title>[\s\S]*?<\/title>/, head(m))
       .replace('<div id="root"></div>', `<div id="root">${body(m, data, lang)}</div>`);
-    const out = url === '/' ? path.join(dist, 'index.html') : path.join(dist, url.slice(1), 'index.html');
+    const out = url === '/' ? path.join(dist, 'index.html') : path.join(dist, `${url.slice(1)}.html`);
     await mkdir(path.dirname(out), { recursive: true });
     await writeFile(out, html);
     n++;

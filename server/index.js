@@ -125,7 +125,7 @@ app.use(express.static(dist, { index: false, redirect: false, maxAge: '10m' }));
 // Pre-rendered page for the URL if there is one, otherwise the app shell.
 app.get(/.*/, async (req, res) => {
   const clean = decodeURIComponent(req.path).replace(/\/+$/, '') || '/';
-  const file = clean === '/' ? path.join(dist, 'index.html') : path.join(dist, clean, 'index.html');
+  const file = clean === '/' ? path.join(dist, 'index.html') : path.join(dist, `${clean.replace(/^\/|\/$/g, '')}.html`);
   if (clean === '/' && existsSync(file)) {
     // Meta and Google read the home page for domain verification codes saved in Settings > Tracking.
     const t = (await getDb()).settings.tracking || {};
