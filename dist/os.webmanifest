@@ -1,0 +1,25 @@
+{
+  "name": "رانا جابر · الإدارة",
+  "short_name": "رانا جابر",
+  "description": "الأوردرات والحجوزات والخامات والحسابات والمتجر.",
+  "id": "/#/os",
+  "start_url": "/#/os/today",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#1f4a35",
+  "theme_color": "#1f4a35",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    { "src": "/icons/os-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/os-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/os-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "حجز جديد", "url": "/#/os/orders/new", "icons": [{ "src": "/icons/os-192.png", "sizes": "192x192" }] },
+    { "name": "الأوردرات", "url": "/#/os/orders", "icons": [{ "src": "/icons/os-192.png", "sizes": "192x192" }] },
+    { "name": "الخامات", "url": "/#/os/materials", "icons": [{ "src": "/icons/os-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,8 @@
+name = "rana-store"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rana-store-db"
+database_id = "ee9bb43c-edf4-4081-b46d-77820b3d3cc9"

@@ -1,0 +1,124 @@
+// Data model shared by the API server and the offline demo build.
+import { assignBarcodes } from './barcode.js';
+import { defaultSite, defaultPages } from '../src/lib/content.js';
+export const LOCATIONS = [
+  { id: 'SHR', name: 'Studio', short: 'Studio', city: 'Suez', sellable: true, pickup: true },
+  { id: 'WH', name: 'Materials store', short: 'Materials', city: 'Suez', sellable: false, pickup: false },
+];
+
+export const ROLES = {
+  developer: 'Developer',
+  owner: 'Owner',
+  staff: 'Workshop team',
+  sales: 'Bookings and sales',
+  accountant: 'Accountant',
+};
+
+// Developer and owner see everything, the website controls included.
+// Everyone else works in Stock only.
+export const ROLE_ACCESS = {
+  developer: ['*'],
+  owner: ['*'],
+  staff: ['orders', 'materials', 'stock', 'labels'],
+  sales: ['today', 'orders', 'calendar', 'pos', 'shift', 'quotes', 'credit', 'returns', 'customers', 'invoices', 'labels'],
+  accountant: ['today', 'shift', 'credit', 'boxes', 'insights', 'accounting', 'money', 'invoices', 'purchasing', 'reports'],
+};
+export const FULL_ROLES = ['developer', 'owner'];
+
+// First account. It has no password here, so nobody can sign in with it until one is
+// set directly in the database. It must then be changed at first sign-in.
+export const FIRST_ADMIN = {
+  id: 'U-1001', username: 'admin', name: 'رانا جابر', role: 'owner', active: true,
+  salt: '', hash: '', iter: 100000,
+  mustChange: true, createdAt: '2026-12-26T00:00:00.000Z',
+};
+
+const I = sku => `/images/catalog/${sku.toLowerCase()}.webp`;
+// Pictures of the opening section: the first is the large one.
+export const DEFAULT_BANNER = [{
+  id: 'opening', image: I('W-02'), images: [I('W-02'), I('W-03'), I('F-08')],
+  title: 'A bouquet that stays as it was on the day', titleAr: 'بوكيه يفضل زي ما كان يومها',
+  text: 'Handmade bouquets for weddings, engagements, Fatiha and Katb Ketab. Reserve with a deposit and we deliver anywhere in Egypt.',
+  textAr: 'بوكيهات هاند ميد للفرح والخطوبة وقراية الفاتحة وكتب الكتاب. احجزي بديبوزيت ونوصّلك في أي محافظة.',
+  cta: 'See the bouquets', ctaAr: 'شوفي البوكيهات', href: '/bouquets',
+}];
+
+export const DEFAULT_CATEGORIES = [
+  { id: 'wedding', en: 'Wedding', ar: 'الفرح', visible: true, image: I('W-01') },
+  { id: 'engagement', en: 'Engagement', ar: 'الخطوبة', visible: true, image: I('E-05') },
+  { id: 'fatiha', en: 'Fatiha', ar: 'قراية الفاتحة', visible: true, image: I('F-04') },
+  { id: 'katb-ketab', en: 'Katb Ketab', ar: 'كتب الكتاب', visible: true, image: I('K-08') },
+];
+
+// Homepage blocks in the order they show. Each can be hidden.
+export const HOME_BLOCKS = {
+  banner: 'Opening picture and date check', categories: 'Shop by occasion', picks: 'Picked bouquets', tones: 'Shop by colour', how: 'How booking works', faq: 'Questions', contact: 'WhatsApp band',
+};
+export const DEFAULT_HOME = Object.keys(HOME_BLOCKS).map(id => ({ id, on: true }));
+
+// Every governorate. The fee starts empty: until the owner types it, the website says
+// the delivery fee is confirmed on WhatsApp, and the order waits for it.
+export const DEFAULT_ZONES = [
+  ['Suez', 'السويس'], ['Cairo', 'القاهرة'], ['Giza', 'الجيزة'], ['Alexandria', 'الإسكندرية'], ['Ismailia', 'الإسماعيلية'], ['Port Said', 'بورسعيد'], ['Qalyubia', 'القليوبية'], ['Sharqia', 'الشرقية'], ['Dakahlia', 'الدقهلية'],
+  ['Gharbia', 'الغربية'], ['Monufia', 'المنوفية'], ['Beheira', 'البحيرة'], ['Kafr El Sheikh', 'كفر الشيخ'], ['Damietta', 'دمياط'], ['Faiyum', 'الفيوم'], ['Beni Suef', 'بني سويف'], ['Minya', 'المنيا'], ['Asyut', 'أسيوط'],
+  ['Sohag', 'سوهاج'], ['Qena', 'قنا'], ['Luxor', 'الأقصر'], ['Aswan', 'أسوان'], ['Red Sea', 'البحر الأحمر'], ['South Sinai', 'جنوب سيناء'], ['North Sinai', 'شمال سيناء'], ['Matrouh', 'مطروح'], ['New Valley', 'الوادي الجديد'],
+].map(([area, ar]) => ({ area, ar, fee: null, days: '' }));
+
+export const DEFAULT_BOOKING = { depositPct: 40, leadDays: 7, maxPerDay: 0, blocked: [] };
+
+// Brings a saved database up to the current shape without touching orders,
+// stock or clients.
+export function migrate(db, media = []) {
+  let changed = false;
+  if (!Array.isArray(db.users) || !db.users.length) { db.users = [{ ...FIRST_ADMIN }]; changed = true; }
+  if (!db.sessions || typeof db.sessions !== 'object') { db.sessions = {}; changed = true; }
+  if (!Array.isArray(db.media) || !db.media.length) { db.media = JSON.parse(JSON.stringify(media)); changed = true; }
+  if (!Array.isArray(db.settings.banner)) { db.settings.banner = JSON.parse(JSON.stringify(DEFAULT_BANNER)); changed = true; }
+    for (const u of db.users) if (!ROLES[u.role]) { u.role = 'staff'; changed = true; }
+  if (!Array.isArray(db.settings.categories)) { db.settings.categories = DEFAULT_CATEGORIES.map(c => ({ ...c })); changed = true; }
+  if (!Array.isArray(db.settings.home)) { db.settings.home = DEFAULT_HOME.map(x => ({ ...x })); changed = true; }
+  if (!db.settings.bannerSeconds) { db.settings.bannerSeconds = 6; changed = true; }
+  if (db.settings.logo === undefined) { db.settings.logo = ''; changed = true; }
+  if (!Array.isArray(db.settings.deliveryZones)) { db.settings.deliveryZones = DEFAULT_ZONES.map(z => ({ ...z })); changed = true; }
+  if (!Array.isArray(db.settings.promos)) { db.settings.promos = []; changed = true; }
+  if (!Array.isArray(db.settings.feedExclude)) { db.settings.feedExclude = []; changed = true; }
+  if (!db.settings.booking) { db.settings.booking = { ...DEFAULT_BOOKING, blocked: [] }; changed = true; }
+  if (db.products.some(p => typeof p.rank !== 'number')) { db.products.forEach((p, i) => { if (typeof p.rank !== 'number') p.rank = i + 1; }); changed = true; }
+  if (!Array.isArray(db.settings.colors)) { db.settings.colors = []; changed = true; }
+  if (!Array.isArray(db.settings.sizes)) { db.settings.sizes = []; changed = true; }
+  // Editable header, footer and content pages.
+  if (db.settings && !db.settings.site) { db.settings.site = defaultSite(db.settings.categories || []); changed = true; }
+  if (db.settings && !Array.isArray(db.settings.pages)) { db.settings.pages = defaultPages(); changed = true; }
+  if (assignBarcodes(db)) changed = true;
+  return changed;
+}
+
+// Starts with no transactions: the catalogue, its colours, size and
+// opening stock stay; orders, customers, suppliers and movements are empty.
+export function clearToEmpty(db) {
+  Object.assign(db, { orders: [], customers: [], movements: [], returns: [], purchaseOrders: [], suppliers: [], audit: [], subscribers: [] });
+  db.meta = { ...db.meta, version: 5, sample: false, clearedAt: new Date().toISOString() };
+}
+
+export function createDb(catalog, media = []) {
+  catalog = JSON.parse(JSON.stringify(catalog));
+  const db = {
+    meta: { version: 5, createdAt: new Date().toISOString(), sample: false },
+    products: catalog.products.map((p, i) => ({ ...p, rank: i + 1, images: [...new Set(p.colors.flatMap(c => c.images))] })),
+    variants: catalog.variants,
+    stock: catalog.stock,
+    orders: [], customers: [], movements: [], returns: [], purchaseOrders: [], suppliers: [], audit: [], subscribers: [],
+    settings: {
+      brand: 'Rana Gaber',
+      currency: 'EGP',
+      lowStock: 2,
+      exchangeDays: 14,
+      boutique: { mall: '', city: 'Suez, Egypt', hours: '', phone: '01110355674', whatsapp: '01110355674' },
+      payments: { cod: false, card: { provider: 'Paymob', mode: 'test', connected: false }, instapay: true },
+      colors: [{ code: 'STD', name: 'As pictured', nameAr: 'زي الصورة', hex: '#ffffff' }],
+      sizes: ['OS'],
+    },
+  };
+  migrate(db, media);
+  return db;
+}

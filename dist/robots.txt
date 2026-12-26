@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /checkout
+Disallow: /order/
+Disallow: /api/
+
+Sitemap: https://rana-store.pages.dev/sitemap.xml

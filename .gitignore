@@ -1,0 +1,7 @@
+node_modules
+server/data
+*.log
+.wrangler
+.dev.vars
+dist/**/*.br
+dist/**/*.gz
