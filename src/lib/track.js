@@ -1,5 +1,5 @@
 // Ad and analytics tags. Nothing loads until an ID is saved in Rana Gaber OS > Settings > Tracking.
-let ready = false, ids = {}, waiting = [];
+let ready = false, ids = {}, waiting = [], counted = false;
 const ok = {
   meta: v => /^\d{10,20}$/.test(v || ''),
   tiktok: v => /^[A-Z0-9]{10,30}$/i.test(v || ''),
@@ -66,7 +66,9 @@ export function track(event, d = {}) {
       if (event !== 'PageView') window.dataLayer.push({ ecommerce: null });
       window.dataLayer.push({ event: g, ...page(), ...(event === 'PageView' ? {} : { ecommerce: shop }) });
     }
-    if (ids.ga4) {
+    // Google's tag counts the first page by itself.
+    const byItself = event === 'PageView' && !counted; if (event === 'PageView') counted = true;
+    if (ids.ga4 && !byItself) {
       window.gtag('event', g, event === 'PageView' ? page() : { ...shop, ...page() });
     }
   } catch { /* a blocked tag never breaks the shop */ }
