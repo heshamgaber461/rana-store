@@ -85,8 +85,8 @@ export function Ask({ notify }) {
   };
   return (
     <>
-      <button className="hp-fab" onClick={() => setOpen(true)} aria-label={w('اسألي وردة', 'Ask Warda')}><Flower2 size={22} strokeWidth={1.7} /><span>{w('اسألي وردة', 'Ask Warda')}</span></button>
-      {open && <Drawer title={w('وردة', 'Warda')} sub={w('بتجاوب من بيانات السيستم', 'Answers from your own data')} onClose={() => { rec.current?.stop(); setOpen(false); }}>
+      <button className="hp-fab" onClick={() => setOpen(true)} aria-label={w('اسألي رانا', 'Ask Rana')}><Flower2 size={22} strokeWidth={1.7} /><span>{w('اسألي رانا', 'Ask Rana')}</span></button>
+      {open && <Drawer title={w('رانا', 'Rana')} sub={w('بتجاوب من بيانات السيستم', 'Answers from your own data')} onClose={() => { rec.current?.stop(); setOpen(false); }}>
         <div className="hp-chat" aria-live="polite">{log.map((m, i) => (m.me ? <p key={i} className="me">{m.me}</p> : <div key={i} className="it"><p>{m.say}</p>
           {m.rows?.length > 0 && <ul>{m.rows.map((r, k) => <li key={k}>{r.href ? <a href={r.href} onClick={() => setOpen(false)}>{r.image && <Thumb src={r.image} size={38} />}<span><b>{r.title}</b>{r.sub && <small>{r.sub}</small>}</span></a> : <span className="row">{r.image && <Thumb src={r.image} size={38} />}<span><b>{r.title}</b>{r.sub && <small>{r.sub}</small>}</span></span>}</li>)}</ul>}
           {m.ask && <div className="hp-try">{m.ask.map(x => <button key={x} onClick={() => ask(x)}>{x}</button>)}</div>}
