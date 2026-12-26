@@ -1,5 +1,5 @@
 // Data model shared by the API server and the offline demo build.
-import wording from './seed/wording.json' with { type: 'json' };
+import wording from './seed/wording.js';
 import { assignBarcodes } from './barcode.js';
 import { defaultSite, defaultPages } from '../src/lib/content.js';
 export const LOCATIONS = [

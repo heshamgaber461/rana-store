@@ -1,4 +1,5 @@
-{
+// Old wording and its simpler replacement. Used once on data saved before the change.
+export default {
  "text": {
   "Delivery to every governorate in Egypt": "We deliver all over Egypt",
   "توصيل لكل محافظات مصر": "بنوصّل لكل مصر",
@@ -1025,4 +1026,4 @@
    ]
   }
  }
-}
+};
