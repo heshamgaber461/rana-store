@@ -13,8 +13,8 @@ export const METHODS = ['cash', 'card', 'instapay', 'wallet'];
 const cairo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false, weekday: 'short' });
 const local = iso => { const p = Object.fromEntries(cairo.formatToParts(new Date(iso)).map(x => [x.type, x.value])); return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) % 24, wd: p.weekday }; };
 
-const FIRST_ACCOUNTS = [
-  { id: 'instapay', method: 'instapay', name: 'InstaPay', nameAr: 'إنستاباي', number: '', gl: '1140', active: true },
+export const FIRST_ACCOUNTS = [
+  { id: 'instapay', method: 'instapay', name: 'InstaPay', nameAr: 'إنستاباي', number: '01110355674', gl: '1140', active: true },
   { id: 'wallet', method: 'wallet', name: 'Vodafone Cash', nameAr: 'فودافون كاش', number: '', gl: '', active: true },
   { id: 'card', method: 'card', name: 'Card machine', nameAr: 'ماكينة الكارت', number: '', gl: '1130', active: true },
 ];

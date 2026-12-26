@@ -51,7 +51,7 @@ app.use((req, res, next) => {
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.set('X-Frame-Options', 'DENY');
   res.set('Content-Security-Policy', req.secure ? `${CSP}; upgrade-insecure-requests` : CSP);
-  res.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
+  res.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self), payment=(), usb=()');
   res.set('Cross-Origin-Opener-Policy', 'same-origin');
   if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   if (req.path.startsWith('/api/')) { res.set('Cache-Control', 'no-store'); res.set('X-Robots-Tag', 'noindex'); }

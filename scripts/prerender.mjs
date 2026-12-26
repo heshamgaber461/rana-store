@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { seoFor, sitemapPaths, withLang, productPath, SITE } from '../src/lib/seo.js';
-import { fill } from '../src/lib/content.js';
+import { fill, withPrices } from '../src/lib/content.js';
 import { createDb, migrate } from '../server/model.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,18 +27,22 @@ async function loadData() {
     .filter(p => p.status === 'active' && p.colors.length && db.variants.some(v => v.productSku === p.sku))
     .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999))
     .map(p => ({ ...p, variants: db.variants.filter(v => v.productSku === p.sku).map(v => ({ ...v, available: available(v.sku) })) }));
-  return { products, settings: db.settings, booking: { ...db.settings.booking, closed: [] } };
+  return { products, settings: db.settings, booking: withPrices({ ...db.settings.booking, closed: [] }, products) };
 }
 
+const egp = (n, lang) => (lang === 'ar' ? `${n.toLocaleString('ar-EG')} ج.م` : `EGP ${n.toLocaleString('en-US')}`);
+const priceTable = (cats, products, lang) => `<table>${cats.map(c => { const l = products.filter(p => p.category === c.id).map(p => p.price); return l.length ? `<tr><td><a href="${withLang(lang, `/${c.id}`)}">${esc(c[lang])}</a></td><td>${egp(Math.min(...l), lang)} – ${egp(Math.max(...l), lang)}</td></tr>` : ''; }).join('')}</table>`;
+
 function body(m, data, lang) {
+  const shot = m.page === 'product' && data.products.find(p => productPath(p.slug) === m.path);
   const cats = (data.settings.categories || []).filter(c => c.visible !== false);
   const nav = cats.map(c => `<a href="${withLang(lang, `/${c.id}`)}">${esc(c[lang])}</a>`).join(' · ');
   const items = (m.list || []).slice(0, 60).map(p => `<li><a href="${withLang(lang, productPath(p.slug))}">${esc(lang === 'ar' ? p.nameAr : p.name)}</a> – ${esc(lang === 'ar' ? p.lineAr : p.line)} – ${lang === 'ar' ? `${p.price.toLocaleString('ar-EG')} ج.م` : `EGP ${p.price.toLocaleString('en-US')}`}</li>`).join('');
   const pg = m.page === 'content' && (data.settings.pages || []).find(x => x.path === m.path);
   const tx = b => fill(lang === 'ar' ? b.ar || b.en : b.en, data.booking, lang);
-  const more = pg ? pg.blocks.map(b => b.type === 'heading' || b.type === 'question' ? `<h2>${esc(tx(b))}</h2>${b.type === 'question' ? `<p>${esc(fill(lang === 'ar' ? b.arText || b.enText : b.enText, data.booking, lang))}</p>` : ''}` : b.type === 'text' ? `<p>${esc(tx(b))}</p>` : '').join('') : '';
+  const more = pg ? pg.blocks.map(b => b.type === 'heading' || b.type === 'question' ? `<h2>${esc(tx(b))}</h2>${b.type === 'question' ? `<p>${esc(fill(lang === 'ar' ? b.arText || b.enText : b.enText, data.booking, lang))}</p>` : ''}` : b.type === 'text' ? `<p>${esc(tx(b))}</p>` : b.type === 'prices' ? priceTable(cats, data.products, lang) : b.type === 'button' ? `<p><a href="${withLang(lang, b.href)}">${esc(tx(b))}</a></p>` : '').join('') : '';
   const help = (data.settings.pages || []).filter(p => p.visible !== false).map(p => `<a href="${withLang(lang, p.path)}">${esc(p.title[lang])}</a>`).join(' · ');
-  return `<div class="pre" style="max-width:1100px;margin:auto;padding:24px;font-family:Instrument,sans-serif;opacity:0"><header><a href="${withLang(lang, '/')}">${lang === 'ar' ? 'رانا جابر' : 'Rana Gaber'}</a> <nav>${nav}</nav></header><main><h1>${esc(m.h1 || m.title)}</h1>${m.description ? `<p>${esc(m.description)}</p>` : ''}${items ? `<ul>${items}</ul>` : ''}${more}</main><footer>${help}</footer></div>`;
+  return `<div class="pre" style="max-width:1100px;margin:auto;padding:24px;font-family:Instrument,sans-serif;opacity:0"><header><a href="${withLang(lang, '/')}">${lang === 'ar' ? 'رانا جابر' : 'Rana Gaber'}</a> <nav>${nav}</nav></header><main><h1>${esc(m.h1 || m.title)}</h1>${m.description ? `<p>${esc(m.description)}</p>` : ''}${shot ? shot.colors[0].images.map(i => `<img src="${esc(encodeURI(i))}" alt="${esc(lang === 'ar' ? `${shot.nameAr}، ${shot.lineAr}` : `${shot.name}, ${shot.line}`)}" width="380">`).join('') + `<p>${egp(shot.price, lang)}</p>` : ''}${items ? `<ul>${items}</ul>` : ''}${more}</main><footer>${help}${data.settings.boutique?.phone ? ` · <a href="tel:+2${data.settings.boutique.phone}">${data.settings.boutique.phone}</a>` : ''}</footer></div>`;
 }
 
 function head(m) {
@@ -83,10 +87,10 @@ const urls = paths.flatMap(p => ['ar', 'en'].map(l => `  <url>
     <loc>${SITE}${withLang(l, p)}</loc>
     <xhtml:link rel="alternate" hreflang="ar" href="${SITE}${withLang('ar', p)}"/>
     <xhtml:link rel="alternate" hreflang="en" href="${SITE}${withLang('en', p)}"/>
-    <lastmod>${today}</lastmod>
+    <lastmod>${today}</lastmod>${(data.products.find(x => productPath(x.slug) === p)?.colors[0].images || []).map(i => `\n    <image:image><image:loc>${SITE}${encodeURI(i)}</image:loc></image:image>`).join('')}
   </url>`)).join('\n');
 await writeFile(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${urls}
 </urlset>
 `);
@@ -97,6 +101,24 @@ Disallow: /order/
 Disallow: /api/
 
 Sitemap: ${SITE}/sitemap.xml
+`);
+// A short plain summary some AI tools read. Google does not use it.
+const pts = data.settings.ride?.points || [], line = p => `- [${p.name}](${SITE}${productPath(p.slug)}): ${p.line}. EGP ${p.price}`;
+await writeFile(path.join(dist, 'llms.txt'), `# Rana Gaber (رانا جابر، بتاعت الورد)
+
+> Handmade artificial-flower bouquets for weddings, engagements, Fatiha and Katb Ketab in Egypt. Made to order. Prices from EGP ${data.booking.min} to EGP ${data.booking.max}.
+
+- Phone and WhatsApp: ${data.settings.boutique?.phone}
+- Payment: ${fill('{pay}', data.booking, 'en')}, with InstaPay, when booking
+- Book at least ${data.booking.leadDays} days before the day
+- Delivery: Uber or inDrive, the client pays the driver
+${pts.map(x => `- Pickup: ${x.addressEn}, ${x.en}`).join('\n')}
+
+## Pages
+${data.settings.pages.filter(x => x.visible !== false).map(x => `- [${x.title.en}](${SITE}${x.path})`).join('\n')}
+
+## Bouquets
+${data.products.map(line).join('\n')}
 `);
 console.log(`Prerendered ${n} pages, sitemap with ${paths.length} URLs.`);
 

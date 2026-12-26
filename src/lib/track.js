@@ -4,13 +4,14 @@ const ok = {
   meta: v => /^\d{10,20}$/.test(v || ''),
   tiktok: v => /^[A-Z0-9]{10,30}$/i.test(v || ''),
   ga4: v => /^G-[A-Z0-9]{4,15}$/i.test(v || ''),
+  gtm: v => /^GTM-[A-Z0-9]{4,12}$/i.test(v || ''),
 };
 const script = src => { const s = document.createElement('script'); s.async = true; s.src = src; document.head.appendChild(s); };
 
 export function initTracking(t = {}) {
   if (ready || typeof window === 'undefined') return;
-  ids = { meta: ok.meta(t.metaPixel) && t.metaPixel, tiktok: ok.tiktok(t.tiktokPixel) && t.tiktokPixel, ga4: ok.ga4(t.ga4) && t.ga4 };
-  if (!ids.meta && !ids.tiktok && !ids.ga4) return;
+  ids = { meta: ok.meta(t.metaPixel) && t.metaPixel, tiktok: ok.tiktok(t.tiktokPixel) && t.tiktokPixel, ga4: ok.ga4(t.ga4) && t.ga4, gtm: ok.gtm(t.gtm) && t.gtm };
+  if (!ids.meta && !ids.tiktok && !ids.ga4 && !ids.gtm) return;
   ready = true;
   if (ids.meta) {
     const f = window.fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
@@ -25,6 +26,11 @@ export function initTracking(t = {}) {
     q.setAndDefer = (o, m) => { o[m] = function () { o.push([m].concat([].slice.call(arguments, 0))); }; };
     q.methods.forEach(m => q.setAndDefer(q, m));
     script(`https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${ids.tiktok}&lib=ttq`);
+  }
+  if (ids.gtm) {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    script(`https://www.googletagmanager.com/gtm.js?id=${ids.gtm}`);
   }
   if (ids.ga4) {
     window.dataLayer = window.dataLayer || [];
@@ -50,9 +56,14 @@ export function track(event, d = {}) {
       if (event === 'PageView') window.ttq.page();
       else window.ttq.track({ ViewContent: 'ViewContent', AddToCart: 'AddToCart', InitiateCheckout: 'InitiateCheckout', Purchase: 'CompletePayment', Contact: 'Contact' }[event], { currency: 'EGP', value, contents: items.map(i => ({ content_id: i.id, quantity: i.qty || 1, price: i.price })) });
     }
+    const g = { PageView: 'page_view', ViewContent: 'view_item', AddToCart: 'add_to_cart', InitiateCheckout: 'begin_checkout', Purchase: 'purchase', Contact: 'generate_lead' }[event];
+    const shop = { currency: 'EGP', value, transaction_id: event === 'Purchase' ? d.eventId : undefined, items: items.map(i => ({ item_id: i.id, item_name: i.name, price: i.price, quantity: i.qty || 1 })) };
+    if (ids.gtm) {
+      if (event !== 'PageView') window.dataLayer.push({ ecommerce: null });
+      window.dataLayer.push({ event: g, page_location: window.location.href, page_title: document.title, ...(event === 'PageView' ? {} : { ecommerce: shop }) });
+    }
     if (ids.ga4) {
-      const g = { PageView: 'page_view', ViewContent: 'view_item', AddToCart: 'add_to_cart', InitiateCheckout: 'begin_checkout', Purchase: 'purchase', Contact: 'generate_lead' }[event];
-      window.gtag('event', g, event === 'PageView' ? { page_location: window.location.href, page_title: document.title } : { currency: 'EGP', value, transaction_id: d.eventId, items: items.map(i => ({ item_id: i.id, item_name: i.name, price: i.price, quantity: i.qty || 1 })) });
+      window.gtag('event', g, event === 'PageView' ? { page_location: window.location.href, page_title: document.title } : shop);
     }
   } catch { /* a blocked tag never breaks the shop */ }
 }

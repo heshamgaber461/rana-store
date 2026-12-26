@@ -1,5 +1,6 @@
 import { LOCATIONS, ROLES, ROLE_ACCESS, FULL_ROLES, HOME_BLOCKS } from './model.js';
 import { mountMirror } from './mirror.js';
+import { mountRide } from './ride.js';
 import { hashPassword, checkPassword, publicUser, randomHex, tokenHash, passwordProblem, tooMany, clearLimit, newRecovery, checkRecovery, newMailCode, plainCode } from './auth.js';
 import { sendMail, isEmail } from './mail.js';
 import { createCheckout, verifyProcessed, verifyResponse, PAYMOB_DEFAULTS } from './paymob.js';
@@ -7,7 +8,7 @@ import { ensureAccounting, invoiceOrder, creditNote, billFromPO, stockDifference
 import { mountAccounting } from './accounting-routes.js';
 import { mountBouquets, bookingInfo } from './bouquets.js';
 import { assignBarcodes } from './barcode.js';
-import { mountTill, ensureTill, openShiftOf } from './till.js';
+import { mountTill, ensureTill, openShiftOf, FIRST_ACCOUNTS } from './till.js';
 
 export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists = () => false, environment = 'local', openMail, ai, after = fn => fn() }) {
   const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -67,7 +68,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
     const t = db.secrets?.telegram;
     if (!t?.botToken || !t?.chatId) return;
     const lines = order.lines.map(l => `• ${l.nameAr || l.name} (${l.productSku}) × ${l.qty}`).join('\n');
-    const text = `أوردر جديد ${order.id} · ${order.total.toLocaleString('en-US')} ج.م\n${order.customer} · ${order.phone}\nالمناسبة ${order.eventDate} · ${order.fulfilment === 'pickup' ? 'استلام' : `توصيل ${order.area}`}\nالديبوزيت المطلوب ${order.depositDue.toLocaleString('en-US')} ج.م\n${lines}`;
+    const text = `أوردر جديد ${order.id} · ${order.total.toLocaleString('en-US')} ج.م\n${order.customer} · ${order.phone}\nالمناسبة ${order.eventDate} · ${order.fulfilment === 'pickup' ? 'استلام' : `توصيل ${order.area}`}\nالمطلوب دفعه ${order.depositDue.toLocaleString('en-US')} ج.م\n${lines}`;
     try { await fetch(`https://api.telegram.org/bot${t.botToken}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: t.chatId, text }), signal: AbortSignal.timeout(6000) }); } catch { /* the OS alert still shows */ }
   }
 
@@ -141,7 +142,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
     });
     const { promos, feedExclude, accounting, till, booking, tax, ...publicSettings } = db.settings; // promo codes and the books stay private
     // Accounts the client sends the deposit to: only the ones with a number, and only what she needs.
-    const payTo = (till?.accounts || []).filter(a => a.active !== false && a.number && ['instapay', 'wallet'].includes(a.method)).map(a => ({ method: a.method, name: a.name, nameAr: a.nameAr || a.name, number: a.number }));
+    const payTo = (till?.accounts || FIRST_ACCOUNTS).filter(a => a.active !== false && a.number && ['instapay', 'wallet'].includes(a.method)).map(a => ({ method: a.method, name: a.name, nameAr: a.nameAr || a.name, number: a.number }));
     res.json({ products, settings: { ...publicSettings, payTo, hasPromos: (promos || []).some(x => x.active !== false) }, booking: bookingInfo(db), locations: LOCATIONS });
   }));
 
@@ -196,17 +197,17 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
   // Card payment of the deposit on Paymob's page. Returns a note for the client when it cannot start.
   async function startCard(db, req, order) {
     const card = db.settings.payments?.card || {};
-    if (!card.connected) return 'Card payment is not connected yet. We will contact you to arrange the deposit.';
+    if (!card.connected) return 'Card payment is not connected yet. We will contact you to arrange the payment.';
     try {
       const site = (card.siteUrl || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
-      const pay = await createCheckout({ config: card, secrets: db.secrets?.paymob, order: { ...order, lines: [{ name: `Deposit ${order.id}`, color: '', size: 'OS', price: order.depositDue, qty: 1, sku: order.id }], shipping: 0, discount: 0, installation: 0, total: order.depositDue }, siteUrl: site });
+      const pay = await createCheckout({ config: card, secrets: db.secrets?.paymob, order: { ...order, lines: [{ name: `Order ${order.id}`, color: '', size: 'OS', price: order.depositDue, qty: 1, sku: order.id }], shipping: 0, discount: 0, installation: 0, total: order.depositDue }, siteUrl: site });
       order.paymentStatus = 'awaiting';
       order.paymob = { intentionId: pay.intentionId, reference: pay.reference, checkoutUrl: pay.checkoutUrl };
       return '';
     } catch (e) {
       order.paymentStatus = 'not_started';
       audit(db, req, 'payment.start_failed', `${order.id} · ${e.message}`);
-      return 'The card page could not open. Your order is saved and we will contact you to arrange the deposit.';
+      return 'The card page could not open. Your order is saved and we will contact you to arrange the payment.';
     }
   }
 
@@ -306,6 +307,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
   };
   mountTill(app, { wrap, getDb, save, audit: (...x) => audit(...x), move: (...x) => move(...x), row: (...x) => row(...x), nextId: (...x) => nextId(...x), clip, ownerOnly });
   mountMirror(app, { wrap, getDb, tooMany, ipOf, ai });
+  mountRide(app, { wrap, getDb, tooMany, ipOf });
   mountBouquets(app, { wrap, getDb, save, after, clip, egMobile, tooMany, ipOf, promoFor, zoneFee, randomHex, startCard, by, assignBarcodes, ownerOnly, audit: (...a) => audit(...a), move: (...a) => move(...a), row: (...a) => row(...a), nextId: (...a) => nextId(...a), alertNewOrder, metaPurchase });
   mountAccounting(app, { wrap, getDb, save, audit: (...a) => audit(...a), ownerOnly: booksOnly });
 
@@ -604,7 +606,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
       const f = b.footer;
       site.footer = {
         about: T2(f.about),
-        columns: (f.columns || []).slice(0, 4).map((c, i) => ({ id: clip(c.id, 30) || `col-${i}`, title: T2(c.title), auto: ['categories', 'pages'].includes(c.auto) ? c.auto : null, links: (c.links || []).slice(0, 12).map(l => ({ ...T2(l), href: okHref(l.href) })).filter(l => l.href && (l.en || l.ar)) })),
+        columns: (f.columns || []).slice(0, 4).map((c, i) => ({ id: clip(c.id, 30) || `col-${i}`, title: T2(c.title), auto: ['categories', 'pages', 'guides'].includes(c.auto) ? c.auto : null, links: (c.links || []).slice(0, 12).map(l => ({ ...T2(l), href: okHref(l.href) })).filter(l => l.href && (l.en || l.ar)) })),
         visit: { title: T2(f.visit?.title), address: { en: clip(f.visit?.address?.en, 200).replace(/\\n/g, '\n'), ar: clip(f.visit?.address?.ar, 200) }, hours: T2(f.visit?.hours), phone: clip(f.visit?.phone, 30), whatsapp: clip(f.visit?.whatsapp, 30), email: clip(f.visit?.email, 80) },
         social: (f.social || []).slice(0, 8).map(x => ({ name: clip(x.name, 30), url: okHref(x.url) })).filter(x => x.name),
         payments: T2(f.payments), copyright: clip(f.copyright, 80) || 'Rana Gaber',
@@ -616,7 +618,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
   }));
 
   const PAGE_RESERVED = ['products', 'p', 'bouquets', 'checkout', 'order', 'track', 'ar', 'en', 'os', 'api', 'images', 'fonts', 'sitemap', 'robots', 'u', 'assets', 'wasm', 'icons'];
-  const BLOCK_TYPES = ['heading', 'text', 'image', 'button', 'question', 'divider'];
+  const BLOCK_TYPES = ['heading', 'text', 'image', 'button', 'question', 'divider', 'ride', 'prices'];
   app.put('/api/admin/pages', wrap(async (req, res) => {
     if (ownerOnly(req, res)) return;
     const db = await getDb();
@@ -633,7 +635,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
         id: clip(pg.id, 40) || path.slice(1).replace(/\//g, '-'), path, title, kicker: T2(pg.kicker),
         blocks: (pg.blocks || []).filter(x => BLOCK_TYPES.includes(x.type)).slice(0, 80).map((x, i) => ({ id: clip(x.id, 40) || `b${i}`, type: x.type, en: clip(x.en, 4000), ar: clip(x.ar, 4000), enText: clip(x.enText, 4000), arText: clip(x.arText, 4000), src: clip(x.src, 300), href: okHref(x.href) })),
         seo: { en: { title: clip(pg.seo?.en?.title, 80), description: clip(pg.seo?.en?.description, 200) }, ar: { title: clip(pg.seo?.ar?.title, 80), description: clip(pg.seo?.ar?.description, 200) } },
-        visible: pg.visible !== false, footer: !!pg.footer, system: !!pg.system, updatedAt: new Date().toISOString(),
+        visible: pg.visible !== false, footer: !!pg.footer, system: !!pg.system, guide: !!pg.guide, updatedAt: new Date().toISOString(),
       });
     }
     db.settings.pages = list;
@@ -1353,10 +1355,11 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
     }
     if (req.body.tracking) {
       const t = req.body.tracking, clean = v => String(v || '').trim();
-      const next = { metaPixel: clean(t.metaPixel), tiktokPixel: clean(t.tiktokPixel).toUpperCase(), ga4: clean(t.ga4).toUpperCase(), metaVerify: clean(t.metaVerify), googleVerify: clean(t.googleVerify), metaTestCode: clean(t.metaTestCode).toUpperCase().slice(0, 20) };
+      const next = { metaPixel: clean(t.metaPixel), tiktokPixel: clean(t.tiktokPixel).toUpperCase(), ga4: clean(t.ga4).toUpperCase(), gtm: clean(t.gtm).toUpperCase(), metaVerify: clean(t.metaVerify), googleVerify: clean(t.googleVerify), metaTestCode: clean(t.metaTestCode).toUpperCase().slice(0, 20) };
       if (next.metaPixel && !/^\d{10,20}$/.test(next.metaPixel)) return res.status(400).json({ error: 'The Meta Pixel ID is a number of 10 to 20 digits.' });
       if (next.tiktokPixel && !/^[A-Z0-9]{10,30}$/.test(next.tiktokPixel)) return res.status(400).json({ error: 'The TikTok Pixel ID is 10 to 30 letters and digits.' });
       if (next.ga4 && !/^G-[A-Z0-9]{4,15}$/.test(next.ga4)) return res.status(400).json({ error: 'The Google Analytics ID starts with G-, like G-AB12CD34EF.' });
+      if (next.gtm && !/^GTM-[A-Z0-9]{4,12}$/.test(next.gtm)) return res.status(400).json({ error: 'The Tag Manager ID starts with GTM-, like GTM-AB12CD3.' });
       if (next.metaVerify && !/^[a-z0-9]{10,64}$/i.test(next.metaVerify)) return res.status(400).json({ error: 'The Meta domain verification code is letters and digits only.' });
       if (next.googleVerify && !/^[A-Za-z0-9_-]{10,80}$/.test(next.googleVerify)) return res.status(400).json({ error: 'The Google verification code is letters, digits, - and _ only.' });
       db.settings.tracking = next;

@@ -5,6 +5,7 @@
 // bouquet is handed over; the invoice then turns it into a sale.
 // Materials: taken from the store when work starts and held as work in progress (1350),
 // then become the cost of the sale.
+import { rideForOrder, cleanRide } from './ride.js';
 import { ensureAccounting, invoiceOrder, post, AccountingError } from './accounting.js';
 import { ensureTill, openShiftOf } from './till.js';
 import { FULL_ROLES } from './model.js';
@@ -127,7 +128,7 @@ export function mountBouquets(app, x) {
     const subtotal = r2(lines.reduce((a, l) => a + l.price * l.qty, 0));
     const promo = b.promo ? promoFor(db, b.promo, subtotal, fulfilment) : {};
     if (promo.error) fail(promo.error, 400, { field: 'promo' });
-    const fee = fulfilment === 'pickup' ? 0 : staff && b.shipping !== undefined && b.shipping !== '' ? Math.max(0, Number(b.shipping) || 0) : zoneFee(db, customer.area);
+    const byCar = !staff && db.settings.ride?.on, fee = fulfilment === 'pickup' || byCar ? 0 : staff && b.shipping !== undefined && b.shipping !== '' ? Math.max(0, Number(b.shipping) || 0) : zoneFee(db, customer.area);
     const digits = v => String(v || '').replace(/\D/g, '');
     let c = db.customers.find(k => digits(k.phone).endsWith(customer.phone.slice(-10)));
     if (!c) {
@@ -138,7 +139,7 @@ export function mountBouquets(app, x) {
     const o = {
       id: nextId(db.orders, 'RG', 1001), key: randomHex(8), createdAt: now, booking: true, channel: staff ? 'direct' : 'online', source: clip(b.source, 30) || 'website', campaign: clip(b.campaign, 80),
       fulfilment, eventDate, eventType: EVENT_TYPES.includes(b.eventType) ? b.eventType : 'other', customerId: c.id, customer: customer.name, phone: customer.phone, area: customer.area, address: customer.address, email: customer.email,
-      lines, subtotal, discount: staff ? r2(Math.max(0, Number(b.discount) || 0)) : promo.discount || 0, promo: promo.code || undefined,
+      ...(b.ride || byCar ? { ride: rideForOrder(db.settings.ride, b.ride || {}) } : {}), lines, subtotal, discount: staff ? r2(Math.max(0, Number(b.discount) || 0)) : promo.discount || 0, promo: promo.code || undefined,
       shipping: promo.freeDelivery ? 0 : fee ?? 0, shippingTbd: fulfilment === 'delivery' && fee == null && !promo.freeDelivery, installation: 0,
       payment: ['instapay', 'wallet', 'card', 'cash'].includes(b.payment) ? b.payment : 'instapay', payments: [], status: 'new', location: 'SHR', staff: staff ? who(req) : 'Online desk', note: clip(b.note, 600), cardText: clip(b.cardText, 200),
       history: [{ at: now, status: 'new', by: staff ? who(req) : 'storefront' }],
@@ -175,7 +176,7 @@ export function mountBouquets(app, x) {
   // What the client sees about her own order (she holds its key).
   const view = (db, o) => ({
     id: o.id, key: o.key, createdAt: o.createdAt, status: o.status, eventDate: o.eventDate, eventType: o.eventType, fulfilment: o.fulfilment, area: o.area, customer: o.customer.split(/\s+/)[0],
-    lines: o.lines.map(l => ({ name: l.name, nameAr: l.nameAr, qty: l.qty, price: l.price, image: l.image, sku: l.productSku })), subtotal: o.subtotal, discount: o.discount, shipping: o.shipping, shippingTbd: !!o.shippingTbd, total: o.total,
+    lines: o.lines.map(l => ({ name: l.name, nameAr: l.nameAr, qty: l.qty, price: l.price, image: l.image, sku: l.productSku })), subtotal: o.subtotal, discount: o.discount, shipping: o.shipping, shippingTbd: !!o.shippingTbd, total: o.total, ride: o.ride && { from: o.ride.from, low: o.ride.low, high: o.ride.high, far: o.ride.far },
     depositDue: o.depositDue, paid: paidOf(o), remaining: r2(o.total - paidOf(o)), payment: o.payment, paymentStatus: o.paymentStatus || '', steps: o.history.filter(h => OPEN.includes(h.status) || ['completed', 'cancelled'].includes(h.status)).map(h => ({ status: h.status, at: h.at })),
   });
   app.get('/api/orders/:id/status', wrap(async (req, res) => {
@@ -286,9 +287,10 @@ export function mountBouquets(app, x) {
     if (b.leadDays !== undefined) s.leadDays = Math.max(0, Math.min(120, Math.round(Number(b.leadDays) || 0)));
     if (b.maxPerDay !== undefined) s.maxPerDay = Math.max(0, Math.min(500, Math.round(Number(b.maxPerDay) || 0)));
     if (Array.isArray(b.blocked)) s.blocked = [...new Set(b.blocked.filter(isDay))].sort().slice(0, 400);
+    if (b.ride) db.settings.ride = cleanRide(db.settings.ride, b.ride);
     audit(db, req, 'booking.rules', `${s.depositPct}% · ${s.leadDays} days · ${s.maxPerDay || 'no'} limit · ${s.blocked.length} closed days`);
     await save();
-    res.json(s);
+    res.json({ ...s, ride: db.settings.ride });
   }));
 
   /* ---------------------------------------------------------------- materials and recipes */

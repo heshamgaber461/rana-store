@@ -207,6 +207,7 @@ function ZonesPanel({ s, notify, reload }) {
   const [z, setZ] = useState(null);
   const list = z || s.deliveryZones || [], open = list.filter(x => x.fee === null || x.fee === '').length;
   const save = async () => { try { await api('/admin/settings', { method: 'PUT', body: { deliveryZones: list } }); notify('Delivery fees saved. Checkout uses them now.'); setZ(null); reload(); } catch (e) { notify(e.message, 'err'); } };
+  if (s.ride?.on) return null;   // the client pays the driver, so there is no fee to set
   return (
     <section className="os-card">
       <div className="os-card-head"><h2>Delivery fees by governorate</h2>{z && <span className="os-row"><button className="os-btn os-btn-ghost os-btn-sm" onClick={() => setZ(null)}>Discard</button><button className="os-btn os-btn-sm" onClick={save}>Save</button></span>}</div>
@@ -225,7 +226,7 @@ function PayAccounts({ notify }) {
   const save = async () => { try { await api('/admin/till', { method: 'PUT', body: { accounts: [...list, ...d.all.filter(a => a.method === 'card')] } }); notify('Accounts saved'); setL(null); reload(); } catch (e) { notify(e.message, 'err'); } };
   return (
     <section className="os-card">
-      <div className="os-card-head"><h2>Accounts clients send the deposit to</h2>{l && <span className="os-row"><button className="os-btn os-btn-ghost os-btn-sm" onClick={() => setL(null)}>Discard</button><button className="os-btn os-btn-sm" onClick={save}>Save</button></span>}</div>
+      <div className="os-card-head"><h2>Accounts clients send the money to</h2>{l && <span className="os-row"><button className="os-btn os-btn-ghost os-btn-sm" onClick={() => setL(null)}>Discard</button><button className="os-btn os-btn-sm" onClick={save}>Save</button></span>}</div>
       <p className="os-muted os-small">Shown to the client after she confirms. Without a number the website asks her to message you on WhatsApp.</p>
       {list.map((a, i) => <div key={a.id || i} className="os-acc"><select className="os-input" value={a.method} disabled={!!a.id} onChange={e => set(i, 'method', e.target.value)}><option value="instapay">InstaPay</option><option value="wallet">Wallet</option></select><input className="os-input" aria-label="Name" value={a.nameAr || a.name} onChange={e => setL(list.map((k, j) => (j === i ? { ...k, nameAr: e.target.value, name: k.id && k.name !== k.nameAr ? k.name : e.target.value } : k)))} /><input className="os-input" dir="ltr" aria-label="Number or address" placeholder="Number or InstaPay address" value={a.number} onChange={e => set(i, 'number', e.target.value)} /><button className="os-ibtn" aria-label="Remove" onClick={() => setL(list.filter((_, j) => j !== i))}>×</button></div>)}
       <button className="os-link" onClick={() => setL([...list, { method: 'wallet', name: '', nameAr: '', number: '', active: true }])}>+ Add an account</button>
@@ -310,7 +311,7 @@ function AlertsPanel({ s, notify, reload }) {
 
 function TrackingPanel({ s, notify, reload }) {
   const [t, setT] = useState(null);
-  const v = t || { metaPixel: '', tiktokPixel: '', ga4: '', metaVerify: '', googleVerify: '', ...(s.tracking || {}) };
+  const v = t || { metaPixel: '', tiktokPixel: '', ga4: '', gtm: '', metaVerify: '', googleVerify: '', ...(s.tracking || {}) };
   const set = k => e => setT({ ...v, [k]: e.target.value.trim() });
   const save = async () => { try { await api('/admin/settings', { method: 'PUT', body: { tracking: v } }); notify('Tracking saved. The tags load on the website from the next page view.'); setT(null); reload(); } catch (e) { notify(e.message, 'err'); } };
   const feed = `${window.location.origin}/api/feed/meta.csv`;
@@ -322,6 +323,7 @@ function TrackingPanel({ s, notify, reload }) {
         <Field label="Meta Pixel ID" hint="Events Manager > Data sources, a number"><input className="os-input" value={v.metaPixel} onChange={set('metaPixel')} placeholder="123456789012345" /></Field>
         <Field label="TikTok Pixel ID" hint="TikTok Ads Manager > Events"><input className="os-input" value={v.tiktokPixel} onChange={set('tiktokPixel')} placeholder="C123ABC456DEF789" /></Field>
         <Field label="Google Analytics 4 ID" hint="Admin > Data streams"><input className="os-input" value={v.ga4} onChange={set('ga4')} placeholder="G-AB12CD34EF" /></Field>
+        <Field label="Google Tag Manager ID" hint="If Analytics is already inside Tag Manager, leave the Analytics box empty so visits are not counted twice"><input className="os-input" value={v.gtm || ''} onChange={set('gtm')} placeholder="GTM-AB12CD3" /></Field>
         <Field label="Meta domain verification code" hint="Business settings > Brand safety > Domains"><input className="os-input" value={v.metaVerify} onChange={set('metaVerify')} /></Field>
         <Field label="Google site verification code" hint="Search Console > HTML tag, the content value"><input className="os-input" value={v.googleVerify} onChange={set('googleVerify')} /></Field>
         <Field label="Product feed for Meta and TikTok catalogs" hint="Paste in Commerce Manager > Data sources > Data feed, scheduled daily"><input className="os-input" value={feed} readOnly onFocus={e => e.target.select()} /></Field>

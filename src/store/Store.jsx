@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, ShoppingBag, X, Menu, ArrowLeft, ArrowRight, Minus, Plus, Check, Copy } from 'lucide-react';
+import { Search, ShoppingBag, X, Menu, ArrowLeft, ArrowRight, Minus, Plus, Check, Copy, Phone } from 'lucide-react';
 import { api, egp, asset, pic, small } from '../lib/api.js';
 import { navigate } from '../lib/nav.js';
 import { initTracking, track } from '../lib/track.js';
 import { splitUrl, resolve, withLang, cleanHref, seoFor, productPath, intro } from '../lib/seo.js';
 import { T, CATEGORIES, TONES, STYLES, EVENTS, STAGES, SERVER_AR } from '../lib/i18n.js';
-import { navLink, fill } from '../lib/content.js';
+import { navLink, fill, withPrices } from '../lib/content.js';
 import Mirror, { canHold, cut } from './Mirror.jsx';
+import { useRide, RideBox, RideButtons, RideNote, priceOf, pointName, pointPlace } from './Ride.jsx';
 import './store.css';
 
 /* ------------------------------------------------------------------ small things */
@@ -23,10 +24,11 @@ const cairoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Ca
 const addDays = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const daysTo = d => Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${cairoToday()}T12:00:00Z`)) / 864e5);
 const longDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const telHref = num => `tel:+2${String(num || '').replace(/\D/g, '')}`;
 const waHref = (num, text = '') => `https://wa.me/${String(num || '').replace(/\D/g, '').replace(/^0/, '20')}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
-const depositFor = (n, b) => Math.round(n * (b?.depositPct ?? 40) / 100);
+const depositFor = (n, b) => Math.round(n * (b?.depositPct ?? 100) / 100);
 
 // Can this date be booked? ok, soon, full, past, or nothing chosen yet.
 function dateState(d, b) {
@@ -93,7 +95,7 @@ export default function Store({ url }) {
 
   const ctx = useMemo(() => {
     const products = data?.products || [], s = data?.settings || {};
-    return { t, lang, products, settings: s, booking: data?.booking || { depositPct: 40, leadDays: 7, closed: [] }, cats: (s.categories || CATEGORIES).filter(c => c.visible !== false), pages: s.pages || [], wa: s.boutique?.whatsapp || s.boutique?.phone || '01110355674' };
+    return { t, lang, products, settings: s, booking: withPrices(data?.booking || { depositPct: 100, leadDays: 7, closed: [] }, products), cats: (s.categories || CATEGORIES).filter(c => c.visible !== false), pages: s.pages || [], wa: s.boutique?.whatsapp || s.boutique?.phone || '01110355674' };
   }, [data, lang, t]);
   Object.assign(ctx, { day, setDay });
   const lines = bag.map(x => ({ ...x, p: ctx.products.find(p => p.variants[0]?.sku === x.sku) })).filter(x => x.p);
@@ -133,6 +135,7 @@ export default function Store({ url }) {
         <nav className="nav" aria-label={t.menu}><a href={h('/mirror')} aria-current={path === '/mirror' ? 'page' : undefined}>{t.mirror}</a>{links.filter(x => x.desktop).map(x => <A key={x.id} x={x} on={x.href === path} />)}</nav>
         <div className="head-end">
           <button className="ico" aria-label={t.search} onClick={() => setOpen('search')}><Search size={20} strokeWidth={1.6} /></button>
+          <a className="tel" href={telHref(ctx.wa)} aria-label={`${t.callUs} ${ctx.wa}`} onClick={() => track('Contact')}><Phone size={16} strokeWidth={1.6} /><bdi>{ctx.wa}</bdi></a>
           <button className="lang" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}>{t.lang}</button>
           <button className="bagbtn" aria-label={`${t.bag}: ${count}`} onClick={() => setOpen('bag')}><ShoppingBag size={19} strokeWidth={1.6} /><span>{t.bag}</span><b>{nf(count)}</b></button>
         </div>
@@ -182,9 +185,9 @@ function Home({ ctx }) {
     picks: picks.length > 0 && <section key="picks" className="wrap sec"><div className="sec-h"><h2>{t.picks}</h2><a className="more" href={h('/bouquets')}>{t.seeAll} <Fwd size={16} /></a></div><div className="grid">{picks.map(p => <Card key={p.sku} p={p} t={t} />)}</div></section>,
     studio: real.length > 3 && <section key="studio" className="sec studio"><div className="wrap sec-h"><h2>{t.studio}</h2><p>{t.studioText}</p></div><ul>{real.map(p => <li key={p.sku}><a href={h(productPath(p.slug))}><img {...pic(p.colors[0].images[1], '(max-width: 800px) 64vw, 320px')} alt={lineOf(p)} loading="lazy" /><span>{nameOf(p)}</span></a></li>)}</ul></section>,
     tones: <section key="tones" className="wrap sec tones"><div><h2>{t.tones}</h2><p>{t.tonesText}</p></div><ul>{tones.map(x => <li key={x.id}><a href={h(`/bouquets?tone=${x.id}`)}><i style={{ background: x.hex }} /><span>{x[lang]}</span><small>{nf(x.n)}</small></a></li>)}</ul></section>,
-    how: <section key="how" className="how"><div className="wrap"><h2>{t.how}</h2><ol>{t.steps.map(([a, b], i) => <li key={i}><b>{nf(i + 1)}</b><h3>{a}</h3><p>{fill(b, booking, lang)}</p></li>)}</ol>{eg && <p className="eg"><b>{t.example}</b> {t.exampleLine(money(eg.price), money(depositFor(eg.price, booking)), money(eg.price - depositFor(eg.price, booking)))}</p>}</div></section>,
+    how: <section key="how" className="how"><div className="wrap"><h2>{t.how}</h2><ol>{t.steps.map(([a, b], i) => <li key={i}><b>{nf(i + 1)}</b><h3>{a}</h3><p>{fill(b, booking, lang)}</p></li>)}</ol>{eg && booking.depositPct < 100 && <p className="eg"><b>{t.example}</b> {t.exampleLine(money(eg.price), money(depositFor(eg.price, booking)), money(eg.price - depositFor(eg.price, booking)))}</p>}</div></section>,
     faq: faq && <section key="faq" className="wrap sec faq"><h2>{t.faq}</h2><div><Questions list={faq.blocks.filter(b => b.type === 'question').slice(0, 5)} ctx={ctx} /></div></section>,
-    contact: <section key="contact" className="ask"><div className="wrap"><div><h2>{t.contactTitle}</h2><p>{t.contactText}</p></div><a className="btn light" href={waHref(ctx.wa)} target="_blank" rel="noopener" onClick={() => track('Contact')}><Wa /> {t.wa}</a></div></section>,
+    contact: <section key="contact" className="ask"><div className="wrap"><div><h2>{t.contactTitle}</h2><p>{t.contactText}</p></div><a className="btn light" href={waHref(ctx.wa)} target="_blank" rel="noopener" onClick={() => track('Contact')}><Wa /> {t.wa}</a><a className="btn line" href={telHref(ctx.wa)} onClick={() => track('Contact')}><Phone size={17} /> <bdi>{ctx.wa}</bdi></a></div></section>,
   };
   return (settings.home || Object.keys(B).map(id => ({ id, on: true }))).filter(b => b.on).flatMap(b => (b.id === 'picks' ? [B.picks, B.studio] : [B[b.id]]));
 }
@@ -212,7 +215,7 @@ function List({ ctx, cat, query, path }) {
   const c = by(cats, cat), own = c?.desc?.[lang];
   return (
     <div className="wrap list">
-      <div className="list-h"><h1>{c ? c[lang] : t.all}</h1><p>{own || intro(cat, lang)}</p></div>
+      <div className="list-h"><h1>{c ? c[lang] : t.all}</h1><p>{own || intro(cat, lang, ctx.booking)}</p></div>
       <nav className="tabs" aria-label={t.occasion}><a href={url({}, '/bouquets')} aria-current={!cat ? 'page' : undefined}>{t.all}</a>{cats.map(x => <a key={x.id} href={url({}, `/${x.id}`)} aria-current={x.id === cat ? 'page' : undefined}>{x[lang]}</a>)}</nav>
       <div className="filters">
         <div className="f-tones" role="group" aria-label={t.tone}>{TONES.filter(x => x.id === f.tone || inCat.some(p => p.tones?.includes(x.id))).map(x => <button key={x.id} aria-pressed={f.tone === x.id} onClick={() => set({ tone: f.tone === x.id ? '' : x.id })}><i style={{ background: x.hex }} />{x[lang]}</button>)}</div>
@@ -242,7 +245,7 @@ function Product({ p, ctx, add }) {
           <p className="crumb"><a href={h('/bouquets')}>{t.shop}</a>{cat && <> / <a href={h(`/${cat.id}`)}>{cat[lang]}</a></>}</p>
           <h1>{nameOf(p)}</h1>
           <p className="pd-line">{lineOf(p)}</p>
-          <Tag className="pd-tag"><p className="pd-price"><b>{money(p.price)}</b><span>{t.code} <bdi>{p.sku}</bdi></span></p><dl><div><dt>{t.depositNow}</dt><dd>{money(dep)}</dd></div><div><dt>{t.restLater}</dt><dd>{money(p.price - dep)}</dd></div></dl></Tag>
+          <Tag className="pd-tag"><p className="pd-price"><b>{money(p.price)}</b><span>{t.code} <bdi>{p.sku}</bdi></span></p>{booking.depositPct >= 100 ? <p className="pd-pay">{t.payAll}</p> : <dl><div><dt>{t.depositNow}</dt><dd>{money(dep)}</dd></div><div><dt>{t.restLater}</dt><dd>{money(p.price - dep)}</dd></div></dl>}</Tag>
           <DateCheck ctx={ctx} id="pd-day" />
           <label className="fld">{t.note}<textarea rows="2" maxLength="200" value={note} placeholder={t.notePh} onChange={e => setNote(e.target.value)} /></label>
           <button className="btn big" onClick={() => add(p, note.trim())}>{t.reserve}</button>{canHold(p) && <a className="btn big ghost" href={h(`/mirror?b=${p.sku}`)}>{t.holdIt}</a>}
@@ -261,13 +264,13 @@ function LineRow({ x, t, setQty }) {
   return <li className="ln"><img src={small(x.p.colors[0].images[0])} alt="" /><div><a href={h(productPath(x.p.slug))}>{nameOf(x.p)}</a><small>{x.p.sku}</small>{x.note && <small>{x.note}</small>}<span className="qty"><button aria-label={x.qty > 1 ? '−' : t.remove} onClick={() => setQty(x.sku, x.qty - 1)}><Minus size={15} /></button><b>{nf(x.qty)}</b><button aria-label="+" onClick={() => setQty(x.sku, x.qty + 1)}><Plus size={15} /></button><button className="rm" onClick={() => setQty(x.sku, 0)}>{t.remove}</button></span></div><b>{money(x.p.price * x.qty)}</b></li>;
 }
 function Bag({ ctx, lines, setQty, close }) {
-  const { t, booking } = ctx, sub = lines.reduce((a, x) => a + x.p.price * x.qty, 0), dep = depositFor(sub, booking);
+  const { t, booking, settings } = ctx, sub = lines.reduce((a, x) => a + x.p.price * x.qty, 0), dep = depositFor(sub, booking);
   return (
     <Sheet label={t.bag} className="bag" onClose={close}>
       <div className="sheet-h"><h2>{t.bag}</h2><button className="ico" aria-label={t.close} onClick={close}><X size={22} /></button></div>
       {!lines.length ? <div className="blank"><p>{t.empty}</p><a className="btn" href={h('/bouquets')}>{t.all}</a></div> : <>
         <ul className="lns">{lines.map(x => <LineRow key={x.sku} x={x} t={t} setQty={setQty} />)}</ul>
-        <div className="sheet-f"><dl className="sum"><div><dt>{t.subtotal}</dt><dd>{money(sub)}</dd></div><div className="hi"><dt>{t.deposit}</dt><dd>{money(dep)}</dd></div><div><dt>{t.rest}</dt><dd>{money(sub - dep)} <small>{t.plusDelivery}</small></dd></div></dl><a className="btn big" data-first href={h('/checkout')}>{t.checkout}</a><button className="link" onClick={close}>{t.keep}</button></div>
+        <div className="sheet-f"><dl className="sum"><div><dt>{t.subtotal}</dt><dd>{money(sub)}</dd></div><div className="hi"><dt>{t.payNow}</dt><dd>{money(dep)}</dd></div>{dep < sub && <div><dt>{t.rest}</dt><dd>{money(sub - dep)}</dd></div>}</dl>{settings.ride?.on && <p className="hint">{t.payDriver}</p>}<a className="btn big" data-first href={h('/checkout')}>{t.checkout}</a><button className="link" onClick={close}>{t.keep}</button></div>
       </>}
     </Sheet>
   );
@@ -285,13 +288,15 @@ function SearchSheet({ ctx, close }) {
 function Checkout({ ctx, lines, setQty, done }) {
   const { t, lang, booking, settings, day, setDay, wa } = ctx;
   const saved = read('rg.me', {});
-  const [f, setF] = useState({ eventType: '', fulfilment: 'delivery', name: '', phone: '', area: '', address: '', cardText: '', note: '', ...saved });
-  const cardOn = !!settings.payments?.card?.connected, kinds = ['instapay', 'wallet', ...(cardOn ? ['card'] : [])];
+  const [f, setF] = useState({ eventType: '', fulfilment: 'delivery', name: '', phone: '', area: '', address: '', from: 'cairo', cardText: '', note: '', ...saved });
+  const cardOn = !!settings.payments?.card?.connected, ways = [...new Set((settings.payTo || []).map(a => a.method))], kinds = [...(ways.length ? ways : ['instapay']), ...(cardOn ? ['card'] : [])];
   const [pay, setPay] = useState(kinds[0]), [err, setErr] = useState({}), [busy, setBusy] = useState(false), [code, setCode] = useState(''), [promo, setPromo] = useState(null);
+  const car = settings.ride?.on ? settings.ride : null, ride = useRide(U(), t), from = car && (by(car.points, f.from) || car.points[0]), fare = ride.r?.from.find(x => x.id === from?.id);
+  const price = () => { if (!f.address.trim() && !f.area) { setErr(e => ({ ...e, address: t.required })); return; } const z = (settings.deliveryZones || []).find(x => x.area === f.area); ride.ask({ address: f.address, area: z?.ar || f.area }); };
   const ref = useRef(Math.random().toString(36).slice(2) + Date.now().toString(36)), form = useRef(null);
-  const set = (k, v) => { setF(x => ({ ...x, [k]: v })); setErr(e => ({ ...e, [k]: undefined, all: undefined })); };
+  const set = (k, v) => { if (k === 'address' || k === 'area') ride.setR(null); setF(x => ({ ...x, [k]: v })); setErr(e => ({ ...e, [k]: undefined, all: undefined })); };
   const sub = lines.reduce((a, x) => a + x.p.price * x.qty, 0), zones = settings.deliveryZones || [], zone = zones.find(z => z.area === f.area);
-  const off = promo?.discount || 0, ship = f.fulfilment === 'pickup' || promo?.freeDelivery ? 0 : zone && zone.fee != null && zone.fee !== '' ? Number(zone.fee) : null, dep = depositFor(sub - off, booking), state = dateState(day, booking);
+  const off = promo?.discount || 0, ship = f.fulfilment === 'pickup' || promo?.freeDelivery || car ? 0 : zone && zone.fee != null && zone.fee !== '' ? Number(zone.fee) : null, dep = depositFor(sub - off, booking), state = dateState(day, booking);
   useEffect(() => { if (lines.length) track('InitiateCheckout', { value: sub, items: lines.map(x => ({ id: x.sku, qty: x.qty, price: x.p.price, name: x.p.name })) }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setPromo(null); }, [sub, f.fulfilment]);
   if (!lines.length) return <div className="wrap blank"><h1>{t.coTitle}</h1><p>{t.empty}</p><a className="btn" href={h('/bouquets')}>{t.all}</a></div>;
@@ -311,7 +316,7 @@ function Checkout({ ctx, lines, setQty, done }) {
     let utm = {}; try { utm = JSON.parse(sessionStorage.getItem('rg.utm') || '{}'); } catch { /* none */ }
     const ck = n => document.cookie.match(new RegExp(`(?:^|; )${n}=([^;]*)`))?.[1];
     try {
-      const o = await api('/orders', { method: 'POST', body: { ref: ref.current, lines: lines.map(x => ({ sku: x.sku, qty: x.qty, note: x.note })), customer: { name, phone, area: f.fulfilment === 'delivery' ? area : '', address: f.fulfilment === 'delivery' ? address : '', email: f.email }, fulfilment: f.fulfilment, eventDate: day, eventType: f.eventType, cardText: f.cardText, note: f.note, payment: pay, promo: promo?.code, source: utm.source || 'website', campaign: utm.campaign, browser: { fbp: ck('_fbp'), fbc: ck('_fbc') } } });
+      const o = await api('/orders', { method: 'POST', body: { ref: ref.current, lines: lines.map(x => ({ sku: x.sku, qty: x.qty, note: x.note })), customer: { name, phone, area: f.fulfilment === 'delivery' ? area : '', address: f.fulfilment === 'delivery' ? address : '', email: f.email }, fulfilment: f.fulfilment, eventDate: day, eventType: f.eventType, cardText: f.cardText, note: f.note, payment: pay, ...(car ? { ride: { from: from.id, ...(f.fulfilment === 'delivery' && ride.r ? { lat: ride.r.lat, lng: ride.r.lng, place: ride.r.place } : {}) } } : {}), promo: promo?.code, source: utm.source || 'website', campaign: utm.campaign, browser: { fbp: ck('_fbp'), fbc: ck('_fbc') } } });
       track('Purchase', { value: o.total, eventId: o.id, items: lines.map(x => ({ id: x.sku, qty: x.qty, price: x.p.price, name: x.p.name })) });
       done(o);
     } catch (x) { setBusy(false); const k = x.data?.field; setErr({ [k && k !== 'promo' ? k : 'all']: said(x.message) }); }
@@ -328,9 +333,11 @@ function Checkout({ ctx, lines, setQty, done }) {
         </fieldset>
         <fieldset><legend>{t.coHow}</legend>
           <div className="pick2">{['delivery', 'pickup'].map(k => <label key={k}><input type="radio" name="how" checked={f.fulfilment === k} onChange={() => set('fulfilment', k)} />{k === 'delivery' ? t.deliver : t.pickup}</label>)}</div>
-          {f.fulfilment === 'pickup' ? <p className="hint full">{t.pickupText}</p> : <>
-            <label className="fld">{t.gov}<select {...at('area')} autoComplete="address-level1"><option value="">{t.govPick}</option>{zones.map(z => <option key={z.area} value={z.area}>{lang === 'ar' ? z.ar || z.area : z.area}{z.fee != null && z.fee !== '' ? ` · ${money(z.fee)}` : ''}</option>)}</select>{In({ k: 'area' })}</label>
-            <label className="fld full">{t.address}<input {...at('address')} autoComplete="street-address" />{In({ k: 'address' })}</label></>}
+          {f.fulfilment === 'pickup' ? !car && <p className="hint full">{t.pickupText}</p> : <>
+            <label className="fld">{t.gov}<select {...at('area')} autoComplete="address-level1"><option value="">{t.govPick}</option>{zones.map(z => <option key={z.area} value={z.area}>{lang === 'ar' ? z.ar || z.area : z.area}{!car && z.fee != null && z.fee !== '' ? ` · ${money(z.fee)}` : ''}</option>)}</select>{In({ k: 'area' })}</label>
+            <label className="fld full">{car ? t.addressMap : t.address}<input {...at('address')} autoComplete="street-address" placeholder={car ? t.ridePh : undefined} />{In({ k: 'address' })}</label>{car && <div className="full"><b className="q">{t.rideTitle}</b><RideButtons ride={ride} t={t} go={price} /></div>}</>}
+          {car && <div className="full from" role="radiogroup" aria-label={f.fulfilment === 'pickup' ? t.whereTake : t.where}><b className="q">{f.fulfilment === 'pickup' ? t.whereTake : t.where}</b>{car.points.map(p => <label key={p.id}><input type="radio" name="from" checked={from.id === p.id} onChange={() => set('from', p.id)} /><span><b>{pointName(p, lang)}</b><small>{pointPlace(p, lang)}</small></span>{f.fulfilment === 'delivery' && ride.r && <em>{priceOf(ride.r.from.find(x => x.id === p.id), U(), t)}</em>}</label>)}</div>}
+          {car && (f.fulfilment === 'pickup' ? <p className="hint full">{t.pickupTime}</p> : ride.r ? <RideNote ride={ride} t={t} /> : <p className="hint full">{t.payDriver}</p>)}
         </fieldset>
         <fieldset><legend>{t.you}</legend>
           <label className="fld">{t.name}<input {...at('name')} autoComplete="name" />{In({ k: 'name' })}</label>
@@ -339,14 +346,14 @@ function Checkout({ ctx, lines, setQty, done }) {
           <label className="fld full">{t.notes}<textarea rows="3" {...at('note')} maxLength="600" /></label>
         </fieldset>
         <fieldset><legend>{t.payBy}</legend>
-          <div className="pick2">{kinds.map(k => <label key={k}><input type="radio" name="pay" checked={pay === k} onChange={() => setPay(k)} />{t.pays[k]}</label>)}</div>
+          {kinds.length === 1 ? <p className="full one"><b>{t.pays[kinds[0]]}</b></p> : <div className="pick2">{kinds.map(k => <label key={k}><input type="radio" name="pay" checked={pay === k} onChange={() => setPay(k)} />{t.pays[k]}</label>)}</div>}
           {pay !== 'card' && <p className="hint full">{t.payNote}</p>}
         </fieldset>
       </div>
       <aside className="co-side">
         <ul className="lns">{lines.map(x => <LineRow key={x.sku} x={x} t={t} setQty={setQty} />)}</ul>
         {settings.hasPromos && <div className="promo"><input aria-label={t.promo} placeholder={t.promo} value={code} onChange={e => setCode(e.target.value)} /><button type="button" className="btn ghost" disabled={!code.trim()} onClick={applyCode}>{t.apply}</button>{In({ k: 'promo' })}</div>}
-        <dl className="sum"><div><dt>{t.subtotal}</dt><dd>{money(sub)}</dd></div>{off > 0 && <div><dt>{t.discount}</dt><dd>−{money(off)}</dd></div>}<div><dt>{t.delivery}</dt><dd>{f.fulfilment === 'pickup' ? '—' : ship === null ? t.tbd : ship ? money(ship) : t.free}</dd></div><div className="hi"><dt>{t.deposit}</dt><dd>{money(dep)}</dd></div><div><dt>{t.rest}</dt><dd>{money(sub - off - dep + (ship || 0))}{ship === null && <small> {t.plusDelivery}</small>}</dd></div></dl>
+        <dl className="sum"><div><dt>{t.subtotal}</dt><dd>{money(sub)}</dd></div>{off > 0 && <div><dt>{t.discount}</dt><dd>−{money(off)}</dd></div>}{car ? f.fulfilment === 'delivery' && <div><dt>{t.rideRow}</dt><dd>{fare ? priceOf(fare, U(), t) : t.rideLater}</dd></div> : <div><dt>{t.delivery}</dt><dd>{f.fulfilment === 'pickup' ? '—' : ship === null ? t.tbd : ship ? money(ship) : t.free}</dd></div>}<div className="hi"><dt>{t.payNow}</dt><dd>{money(dep)}</dd></div>{(dep < sub - off || !car) && <div><dt>{t.rest}</dt><dd>{money(sub - off - dep + (ship || 0))}{ship === null && <small> {t.plusDelivery}</small>}</dd></div>}</dl>
         {err.all && <p className="oops" role="alert">{err.all}</p>}
         <button className="btn big" disabled={busy}>{busy ? t.placing : t.place}</button>
         <p className="hint">{t.agree} <a href={h('/help/booking')} target="_blank" rel="noopener">{t.terms}</a>.</p>
@@ -369,7 +376,7 @@ function Order({ id, k, ctx }) {
       <div className="od-a">
         <h1>{o.status === 'new' ? t.doneTitle(o.customer) : STAGES[o.status]?.[lang]}</h1>
         {o.status === 'new' && due > 0 && <p className="lead">{t.doneText}</p>}
-        <Tag className="od-tag"><p><span>{t.orderNo}</span><b><bdi>{o.id}</bdi></b></p><p><span>{by(EVENTS, o.eventType)?.[lang]}</span><b>{longDate(o.eventDate)}</b></p>{due > 0 && o.status !== 'cancelled' && <p className="od-due"><span>{t.deposit}</span><b>{money(due)}</b></p>}</Tag>
+        <Tag className="od-tag"><p><span>{t.orderNo}</span><b><bdi>{o.id}</bdi></b></p><p><span>{by(EVENTS, o.eventType)?.[lang]}</span><b>{longDate(o.eventDate)}</b></p>{due > 0 && o.status !== 'cancelled' && <p className="od-due"><span>{t.payNow}</span><b>{money(due)}</b></p>}</Tag>
         {due > 0 && o.status !== 'cancelled' && <div className="pay">
           {o.payment === 'card' && o.paymentStatus === 'awaiting' ? <p>{t.cardGo}</p> : show.length ? <><h2>{t.payTo}</h2>{show.map(a => <p key={a.number} className="acct"><span>{lang === 'ar' ? a.nameAr : a.name}</span><bdi>{a.number}</bdi><button onClick={() => copy(a.number)}>{cp === a.number ? <><Check size={15} /> {t.copied}</> : <><Copy size={15} /> {t.copy}</>}</button></p>)}</> : <p>{t.payAsk}</p>}
           <a className="btn big" href={waHref(wa, show.length ? t.proofText(o.id, money(due)) : t.askPay(o.id))} target="_blank" rel="noopener"><Wa /> {show.length ? t.sendProof : t.wa}</a>
@@ -379,7 +386,8 @@ function Order({ id, k, ctx }) {
       <div className="od-b">
         {o.status === 'cancelled' ? <p className="oops">{STAGES.cancelled[lang]}</p> : <ol className="stages">{steps.map((s, i) => <li key={s} className={i < now || o.status === 'completed' ? 'done' : i === now ? 'now' : ''} aria-current={i === now ? 'step' : undefined}><i />{STAGES[s][lang]}</li>)}</ol>}
         <ul className="lns">{o.lines.map((l, i) => <li key={i} className="ln">{l.image && <img src={small(l.image)} alt="" />}<div><span>{nameOf(l)}</span><small>{l.sku}{l.qty > 1 ? ` × ${nf(l.qty)}` : ''}</small></div><b>{money(l.price * l.qty)}</b></li>)}</ul>
-        <dl className="sum">{o.discount > 0 && <div><dt>{t.discount}</dt><dd>−{money(o.discount)}</dd></div>}{o.fulfilment === 'delivery' && <div><dt>{t.delivery}</dt><dd>{o.shippingTbd ? t.tbd : o.shipping ? money(o.shipping) : t.free}</dd></div>}<div><dt>{t.total}</dt><dd>{money(o.total)}{o.shippingTbd && <small> {t.plusDelivery}</small>}</dd></div><div><dt>{t.paid}</dt><dd>{money(o.paid)}</dd></div><div className="hi"><dt>{t.left}</dt><dd>{money(o.remaining)}</dd></div></dl>
+        <dl className="sum">{o.discount > 0 && <div><dt>{t.discount}</dt><dd>−{money(o.discount)}</dd></div>}{o.ride ? o.fulfilment === 'delivery' && <div><dt>{t.rideRow}</dt><dd>{o.ride.low || o.ride.far ? priceOf(o.ride, U(), t) : t.rideLater}</dd></div> : o.fulfilment === 'delivery' && <div><dt>{t.delivery}</dt><dd>{o.shippingTbd ? t.tbd : o.shipping ? money(o.shipping) : t.free}</dd></div>}<div><dt>{t.total}</dt><dd>{money(o.total)}{o.shippingTbd && <small> {t.plusDelivery}</small>}</dd></div><div><dt>{t.paid}</dt><dd>{money(o.paid)}</dd></div><div className="hi"><dt>{t.left}</dt><dd>{money(o.remaining)}</dd></div></dl>
+        {o.ride && (() => { const p = by(settings.ride?.points || [], o.ride.from); return p && <p className="hint">{o.fulfilment === 'pickup' ? t.takeFrom : t.sendFrom} <b>{pointName(p, lang)}</b>: {pointPlace(p, lang)}. {o.fulfilment === 'pickup' ? t.pickupTime : t.rideNote}</p>; })()}
       </div>
     </div>
   );
@@ -392,16 +400,21 @@ function Track({ ctx }) {
 /* ------------------------------------------------------------------ pages and footer */
 function Content({ pg, ctx }) {
   const { lang, booking } = ctx, tx = b => fill(b[lang] || b.en, booking, lang);
-  return <article className="wrap narrow doc"><h1>{pg.title[lang] || pg.title.en}</h1>{pg.blocks.map(b => b.type === 'heading' ? <h2 key={b.id}>{tx(b)}</h2> : b.type === 'text' ? <p key={b.id}>{tx(b)}</p> : b.type === 'image' && b.src ? <img key={b.id} src={asset(b.src)} alt={tx(b)} /> : b.type === 'button' ? <a key={b.id} className="btn" href={/^\//.test(b.href) ? h(b.href) : b.href}>{tx(b)}</a> : b.type === 'question' ? <Questions key={b.id} list={[b]} ctx={ctx} /> : b.type === 'divider' ? <hr key={b.id} /> : null)}<p className="doc-wa"><a className="btn ghost" href={waHref(ctx.wa)} target="_blank" rel="noopener"><Wa /> {ctx.t.wa}</a></p></article>;
+  return <article className="wrap narrow doc"><h1>{pg.title[lang] || pg.title.en}</h1>{pg.blocks.map(b => b.type === 'heading' ? <h2 key={b.id}>{tx(b)}</h2> : b.type === 'text' ? <p key={b.id}>{tx(b)}</p> : b.type === 'image' && b.src ? <img key={b.id} src={asset(b.src)} alt={tx(b)} /> : b.type === 'button' ? <a key={b.id} className="btn" href={/^\//.test(b.href) ? h(b.href) : b.href}>{tx(b)}</a> : b.type === 'question' ? <Questions key={b.id} list={[b]} ctx={ctx} /> : b.type === 'divider' ? <hr key={b.id} /> : b.type === 'ride' ? <RideBox key={b.id} ctx={ctx} u={U()} /> : b.type === 'prices' ? <Prices key={b.id} ctx={ctx} /> : null)}<p className="doc-wa"><a className="btn ghost" href={waHref(ctx.wa)} target="_blank" rel="noopener"><Wa /> {ctx.t.wa}</a></p></article>;
+}
+// Real prices, straight from the bouquets.
+function Prices({ ctx }) {
+  const { t, lang, cats, products } = ctx;
+  return <table className="prices"><thead><tr><th>{t.occasion}</th><th>{t.count}</th><th>{t.fromTo}</th></tr></thead><tbody>{cats.map(c => { const l = products.filter(p => p.category === c.id).map(p => p.price); return l.length > 0 && <tr key={c.id}><td><a href={h(`/${c.id}`)}>{c[lang]}</a></td><td>{nf(l.length)}</td><td>{t.rideAbout(money(Math.min(...l)), money(Math.max(...l))).replace(/^About | تقريباً$/, '')}</td></tr>; })}</tbody></table>;
 }
 function Footer({ ctx, site }) {
-  const { t, lang, cats, pages } = ctx, f = site?.footer; if (!f) return null;
+  const { t, lang, cats, pages, settings } = ctx, f = site?.footer; if (!f) return null;
   const L = o => o?.[lang] || o?.en || '';
   return (
     <footer className="foot"><div className="wrap foot-in">
       <div className="foot-a"><Brand ctx={ctx} /><p>{L(f.about)}</p></div>
-      {(f.columns || []).map(c => <nav key={c.id} aria-label={L(c.title)}><h2>{L(c.title)}</h2>{c.auto === 'categories' ? [<a key="all" href={h('/bouquets')}>{t.all}</a>, ...cats.map(x => <a key={x.id} href={h(`/${x.id}`)}>{x[lang]}</a>)] : c.auto === 'pages' ? [<a key="tr" href={h('/track')}>{t.track}</a>, ...pages.filter(p => p.footer && p.visible !== false).map(p => <a key={p.id} href={h(p.path)}>{L(p.title)}</a>)] : (c.links || []).map(l => <a key={l.href} href={/^\//.test(l.href) ? h(l.href) : l.href}>{L(l)}</a>)}</nav>)}
-      <div><h2>{L(f.visit?.title)}</h2>{L(f.visit?.address) && <p className="pre-l">{L(f.visit.address)}</p>}{L(f.visit?.hours) && <p>{L(f.visit.hours)}</p>}{f.visit?.whatsapp && <a href={waHref(f.visit.whatsapp)} target="_blank" rel="noopener">{t.gulf}: <bdi>{f.visit.whatsapp}</bdi></a>}{f.visit?.email && <a href={`mailto:${f.visit.email}`}>{f.visit.email}</a>}{(f.social || []).filter(x => x.url).map(x => <a key={x.name} href={x.url} target="_blank" rel="noopener">{x.name}</a>)}</div>
+      {(f.columns || []).map(c => <nav key={c.id} aria-label={L(c.title)}><h2>{L(c.title)}</h2>{c.auto === 'categories' ? [<a key="all" href={h('/bouquets')}>{t.all}</a>, ...cats.map(x => <a key={x.id} href={h(`/${x.id}`)}>{x[lang]}</a>)] : c.auto === 'pages' ? [<a key="tr" href={h('/track')}>{t.track}</a>, ...pages.filter(p => p.footer && !p.guide && p.visible !== false).map(p => <a key={p.id} href={h(p.path)}>{L(p.title)}</a>)] : c.auto === 'guides' ? pages.filter(p => p.footer && p.guide && p.visible !== false).map(p => <a key={p.id} href={h(p.path)}>{L(p.title)}</a>) : (c.links || []).map(l => <a key={l.href} href={/^\//.test(l.href) ? h(l.href) : l.href}>{L(l)}</a>)}</nav>)}
+      <div><h2>{L(f.visit?.title)}</h2>{L(f.visit?.address) && <p className="pre-l">{L(f.visit.address)}</p>}{L(f.visit?.hours) && <p>{L(f.visit.hours)}</p>}{settings.ride?.on && settings.ride.points.map(p => <p key={p.id}><b>{pointName(p, lang)}</b><br />{pointPlace(p, lang)}</p>)}{f.visit?.phone && <a href={telHref(f.visit.phone)}>{t.callUs}: <bdi>{f.visit.phone}</bdi></a>}{f.visit?.whatsapp && <a href={waHref(f.visit.whatsapp)} target="_blank" rel="noopener">{t.waShort}: <bdi>{f.visit.whatsapp}</bdi></a>}{f.visit?.email && <a href={`mailto:${f.visit.email}`}>{f.visit.email}</a>}{(f.social || []).filter(x => x.url).map(x => <a key={x.name} href={x.url} target="_blank" rel="noopener">{x.name}</a>)}</div>
     </div><p className="wrap foot-z">© {nf(new Date().getFullYear()).replace(/[٬,]/g, '')} {lang === 'ar' ? 'رانا جابر' : f.copyright}{L(f.payments) && <span>{L(f.payments)}</span>}</p></footer>
   );
 }

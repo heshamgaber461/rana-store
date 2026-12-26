@@ -252,7 +252,7 @@ function FooterEditor({ notify }) {
               </div>
               <Bi label="Title" value={c.title} onChange={x => setCol(i, { title: x })} />
               <Field label="Fill it with"><select className="os-input" value={c.auto || ''} onChange={e => setCol(i, { auto: e.target.value || null })}>
-                <option value="">Only the links below</option><option value="categories">The categories, then the links below</option><option value="pages">Pages marked “In footer”, then the links below</option>
+                <option value="">Only the links below</option><option value="categories">The categories, then the links below</option><option value="pages">Pages marked “In footer”, then the links below</option><option value="guides">The guide pages, then the links below</option>
               </select></Field>
               {(c.links || []).map((l, k) => (
                 <div key={k} className="os-foot-link">
@@ -284,7 +284,7 @@ function FooterEditor({ notify }) {
 }
 
 /* ------------------------------------------------------------------ Pages */
-const BLOCK_TYPES = { heading: 'Heading', text: 'Paragraph', image: 'Photo', button: 'Button', question: 'Question and answer', divider: 'Divider line' };
+const BLOCK_TYPES = { heading: 'Heading', text: 'Paragraph', image: 'Photo', button: 'Button', question: 'Question and answer', divider: 'Divider line', ride: 'Delivery price box', prices: 'Bouquet price table' };
 const slugify = v => '/' + String(v || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function PagesEditor({ notify, id }) {
@@ -467,7 +467,7 @@ function StoreProducts({ notify }) {
 /* ------------------------------------------------------------------ Homepage blocks */
 const BLOCKS = {
   banner: ['Opening picture', 'The large picture, the title and the date check.'], categories: ['Shop by occasion', 'The four occasions with their photos.'], picks: ['Picks', 'Bouquets marked for the homepage.'],
-  tones: ['Shop by colour', 'Colours that lead to the bouquets that carry them.'], how: ['How booking works', 'The three steps and the deposit example.'], faq: ['Questions', 'The first questions from the questions page.'], contact: ['WhatsApp band', 'Invites the client to message you.'],
+  tones: ['Shop by colour', 'Colours that lead to the bouquets that carry them.'], how: ['How booking works', 'The three steps of booking.'], faq: ['Questions', 'The first questions from the questions page.'], contact: ['WhatsApp band', 'Invites the client to message you.'],
 };
 
 function Homepage({ notify }) {

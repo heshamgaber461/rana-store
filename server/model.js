@@ -1,5 +1,7 @@
 // Data model shared by the API server and the offline demo build.
 import wording from './seed/wording.js';
+import wording3 from './seed/wording3.js';
+import { DEFAULT_RIDE } from './ride.js';
 import { assignBarcodes } from './barcode.js';
 import { defaultSite, defaultPages } from '../src/lib/content.js';
 export const LOCATIONS = [
@@ -65,7 +67,7 @@ export const DEFAULT_ZONES = [
   ['Sohag', 'سوهاج'], ['Qena', 'قنا'], ['Luxor', 'الأقصر'], ['Aswan', 'أسوان'], ['Red Sea', 'البحر الأحمر'], ['South Sinai', 'جنوب سيناء'], ['North Sinai', 'شمال سيناء'], ['Matrouh', 'مطروح'], ['New Valley', 'الوادي الجديد'],
 ].map(([area, ar]) => ({ area, ar, fee: null, days: '' }));
 
-export const DEFAULT_BOOKING = { depositPct: 40, leadDays: 7, maxPerDay: 0, blocked: [] };
+export const DEFAULT_BOOKING = { depositPct: 100, leadDays: 7, maxPerDay: 0, blocked: [] };
 
 // Brings a saved database up to the current shape without touching orders,
 // stock or clients.
@@ -75,9 +77,25 @@ function newWording(db) {
   walk(db.settings.site); walk(db.settings.pages);
   for (const p of db.products || []) for (const [k, [was, now]] of Object.entries(wording.products[p.sku] || {})) if (p[k] === was) p[k] = now;
 }
+// The full price is paid with InstaPay at booking, and the client pays the driver.
+function payFirst(db) {
+  const s = db.settings, walk = o => { for (const k of Object.keys(o || {})) { const v = o[k]; if (typeof v === 'string') { if (Object.hasOwn(wording3, v)) o[k] = wording3[v]; } else if (v && typeof v === 'object') walk(v); } };
+  walk(s.site); walk(s.pages);
+  if (s.booking?.depositPct === 40) s.booking.depositPct = 100;
+  const insta = s.till?.accounts?.find(a => a.method === 'instapay');
+  if (insta && !insta.number) insta.number = '01110355674';
+  if (Array.isArray(s.pages)) {
+    const fresh = defaultPages(), help = s.pages.find(p => p.id === 'delivery');
+    if (help && !help.blocks.some(b => b.type === 'ride')) help.blocks.splice(2, 0, { id: 'd2r', type: 'ride' });
+    s.pages.unshift(...fresh.filter(p => p.guide && !s.pages.some(x => x.id === p.id || x.path === p.path)));
+  }
+  const cols = s.site?.footer?.columns;
+  if (cols && cols.length < 4 && !cols.some(c => c.auto === 'guides')) cols.push(...defaultSite().footer.columns.filter(c => c.auto === 'guides'));
+}
 export function migrate(db, media = []) {
   let changed = false;
-  if ((db.meta ||= {}).wording !== 2) { if (db.settings) newWording(db); db.meta.wording = 2; changed = true; }
+  if (((db.meta ||= {}).wording || 1) < 2) { if (db.settings) newWording(db); db.meta.wording = 2; changed = true; }
+  if (db.meta.wording < 3) { if (db.settings) payFirst(db); db.meta.wording = 3; changed = true; }
   if (!Array.isArray(db.users) || !db.users.length) { db.users = [{ ...FIRST_ADMIN }]; changed = true; }
   if (!db.sessions || typeof db.sessions !== 'object') { db.sessions = {}; changed = true; }
   if (!Array.isArray(db.media) || !db.media.length) { db.media = JSON.parse(JSON.stringify(media)); changed = true; }
@@ -90,6 +108,7 @@ export function migrate(db, media = []) {
   if (!Array.isArray(db.settings.deliveryZones)) { db.settings.deliveryZones = DEFAULT_ZONES.map(z => ({ ...z })); changed = true; }
   if (!Array.isArray(db.settings.promos)) { db.settings.promos = []; changed = true; }
   if (!Array.isArray(db.settings.feedExclude)) { db.settings.feedExclude = []; changed = true; }
+  if (!db.settings.ride) { db.settings.ride = JSON.parse(JSON.stringify(DEFAULT_RIDE)); changed = true; }
   if (!db.settings.booking) { db.settings.booking = { ...DEFAULT_BOOKING, blocked: [] }; changed = true; }
   if (db.products.some(p => typeof p.rank !== 'number')) { db.products.forEach((p, i) => { if (typeof p.rank !== 'number') p.rank = i + 1; }); changed = true; }
   if (!Array.isArray(db.settings.colors)) { db.settings.colors = []; changed = true; }

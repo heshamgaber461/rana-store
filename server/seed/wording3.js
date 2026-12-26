@@ -1,0 +1,27 @@
+// Wording for full payment with InstaPay and delivery by Uber or inDrive. Used once on data saved before the change.
+export default {
+ "Pay {deposit}% now to book your day": "Pay with InstaPay and book your day",
+ "ادفعي {deposit}٪ ديبوزيت واحجزي يومك": "ادفعي بإنستاباي واحجزي يومك",
+ "Booking and deposit": "Booking and payment",
+ "الحجز والديبوزيت": "الحجز والدفع",
+ "Choose the bouquet and your date. Tell us how you want to get it. Then book. We show you how much to pay now.": "Choose the bouquet and your date. Tell us how you want to get it. Then book. We show you the InstaPay number. Send the money and send us the photo on WhatsApp.",
+ "اختاري البوكيه والتاريخ، وقوليلنا هتاخديه إزاي، واحجزي. هنوريكي تدفعي كام دلوقتي.": "اختاري البوكيه والتاريخ، وقوليلنا هتاخديه إزاي، واحجزي. هنوريكي رقم إنستاباي، حوّلي عليه وابعتيلنا صورة التحويل على واتساب.",
+ "The deposit": "How do I pay?",
+ "الديبوزيت": "أدفع إزاي؟",
+ "You pay {deposit}% of the bouquet price first. Then we save your day and start. You pay the rest when you get the bouquet. Delivery is extra.": "You pay {pay} with InstaPay when you book.{rest} Then we save your day and start. The delivery is not in the price. You pay it to the driver.",
+ "بتدفعي {deposit}٪ من تمن البوكيه الأول، وبنحجزلك اليوم ونبدأ. الباقي لما تستلمي البوكيه. والتوصيل حسابه لوحده.": "بتدفعي {pay} بإنستاباي وإنتي بتحجزي.{rest} وبعدها بنحجزلك اليوم ونبدأ. التوصيل مش داخل في السعر، بتدفعيه للسواق.",
+ "We deliver all over Egypt. The price depends on where you live. You see it when you book, or we tell you on WhatsApp.": "We send your bouquet with Uber or inDrive. You pay the driver when it comes. The price depends on how far you are. Write your address here and see about how much it is.",
+ "بنوصّل لكل مصر. السعر حسب إنتي ساكنة فين، بتشوفيه وإنتي بتحجزي أو نقولهولك على واتساب.": "بنبعتلك البوكيه مع أوبر أو إندرايف، وبتدفعي للسواق لما يوصل. السعر حسب المسافة. اكتبي عنوانك هنا وشوفي هيبقى كام تقريباً.",
+ "You can come and take your bouquet. We send you the place and the time on WhatsApp.": "You can come and take it from New Cairo (South 90th Street, El Narges) or from Suez (El Salam 1, University Street). We tell you the time on WhatsApp.",
+ "ممكن تيجي تاخدي البوكيه بنفسك. بنبعتلك المكان والمعاد على واتساب.": "ممكن تيجي تاخديه من التجمع الخامس (التسعين الجنوبي، حي النرجس) أو من السويس (السلام ١، شارع الجامعة). وهنقولك المعاد على واتساب.",
+ "How much do I pay now?": "How do I pay?",
+ "You pay {deposit}% of the price now. You pay the rest when you get it.": "You pay {pay} with InstaPay when you book.{rest} You pay the delivery to the driver.",
+ "أدفع كام دلوقتي؟": "أدفع إزاي؟",
+ "{deposit}٪ من تمن البوكيه، والباقي لما تستلميه.": "بتدفعي {pay} بإنستاباي وإنتي بتحجزي.{rest} والتوصيل بتدفعيه للسواق.",
+ "Do you deliver to my city?": "How much is the delivery?",
+ "Yes, we deliver all over Egypt. The price depends on where you live.": "We send it with Uber or inDrive from New Cairo or Suez. Write your address when you book and you see about how much it is. You pay the driver.",
+ "بتوصّلوا عندي؟": "التوصيل بكام؟",
+ "أيوه، بنوصّل لكل مصر. والسعر حسب إنتي ساكنة فين.": "بنبعته مع أوبر أو إندرايف من التجمع الخامس أو السويس. اكتبي عنوانك وإنتي بتحجزي وهتشوفي هيبقى كام تقريباً، وبتدفعي للسواق.",
+ "We use your name, phone and address only for your order. We do not sell them. If you add a photo of your dress, our AI tool looks at it to choose bouquets and we do not save it. Our site can use Meta, TikTok and Google tools to count visits and ads.": "We use your name, phone and address only for your order. We do not sell them. If you write your address or share your location to see the delivery price, we look for it on the OpenStreetMap map. If you add a photo of your dress, our AI tool looks at it to choose bouquets and we do not save it. Our site can use Meta, TikTok and Google tools to count visits and ads.",
+ "بنستخدم اسمك وموبايلك وعنوانك عشان الأوردر بس، ومش بنبيعهم لحد. لو ضفتي صورة فستانك، الذكاء الاصطناعي بيبص عليها عشان يختارلك ومش بنحتفظ بيها. والموقع ممكن يستخدم أدوات ميتا وتيك توك وجوجل عشان نعد الزيارات والإعلانات.": "بنستخدم اسمك وموبايلك وعنوانك عشان الأوردر بس، ومش بنبيعهم لحد. لو كتبتي عنوانك أو بعتي مكانك عشان تشوفي سعر التوصيل، بندوّر عليه على خريطة OpenStreetMap. ولو ضفتي صورة فستانك، الذكاء الاصطناعي بيبص عليها عشان يختارلك ومش بنحتفظ بيها. والموقع ممكن يستخدم أدوات ميتا وتيك توك وجوجل عشان نعد الزيارات والإعلانات."
+};

@@ -5,6 +5,8 @@ const call = async (m, p, body, t = tok) => { const r = await fetch(B + '/api' +
 const login = async u => (await call('POST', '/auth/login', { username: u, password: 'Tulip-Satin-9821' }, '')).d.token;
 const day = k => new Date(Date.now() + k * 864e5).toISOString().slice(0, 10);
 tok = await login('admin'); ok(tok, 'login');
+const first = (await call('GET', '/catalog', null, '')).d;
+await call('PUT', '/admin/booking', { depositPct: 40, ride: { on: false } });
 const books = async w => { const t = (await call('GET', '/admin/accounting/reports/trial')).d, r = (await call('GET', '/admin/accounting/journal')).d; const l = (Array.isArray(r) ? r : r.entries || r.rows || r.journal || []); let d = 0, c = 0; for (const j of l) for (const x of j.lines) { d += x.d || 0; c += x.c || 0; } ok(l.length > 0 && Math.abs(d - c) < 0.01, `books balance ${w} ${d} ${c}`); const m = {}; for (const j of l) for (const x of j.lines) m[x.a] = Math.round(((m[x.a] || 0) + (x.d || 0) - (x.c || 0)) * 100) / 100; void t; return m; };
 
 // catalogue: prices, nothing private
@@ -83,4 +85,19 @@ r = await call('POST', '/admin/returns', { orderId: o2.id, type: 'refund', reaso
 r = await call('POST', '/admin/products', { name: 'Test', nameAr: 'تجربة', category: 'fatiha', price: 500, status: 'active', images: ['/images/catalog/f-01.webp'], tones: ['red'] }); ok(r.d.sku === 'F-13', 'next code ' + r.d.sku); ok((await call('GET', '/catalog', null, '')).d.products.some(p => p.sku === 'F-13'), 'on the website'); await call('PUT', '/admin/products/F-13', { price: 550, category: 'wedding' }); ok((await call('GET', '/catalog', null, '')).d.products.find(p => p.sku === 'F-13').price === 550, 'edited');
 // roles
 const mona = await login('mona'), hoda = await login('hoda'); ok((await call('GET', '/admin/accounting/journal', null, mona)).s === 403 && (await call('PUT', '/admin/settings', { lowStock: 1 }, mona)).s === 403, 'sales cannot open the books'); ok((await call('GET', '/admin/orders', null, mona)).s === 200 && (await call('GET', '/admin/materials', null, hoda)).s === 200, 'roles open their screens'); ok(!(await call('GET', '/admin/settings', null, mona)).d.telegram, 'sales see only booking rules'); ok((await call('GET', '/admin/orders', null, 'x')).s === 401, 'needs sign in');
+// full payment and Uber / inDrive are the rules on a fresh copy
+const FULL = (x = {}) => ({ lines: [{ sku: 'W-01-OS', qty: 1 }], customer: { name: 'سارة', phone: '01000000999', area: 'Cairo', address: 'شارع ٩، المعادي' }, fulfilment: 'delivery', eventDate: day(30), eventType: 'wedding', payment: 'instapay', ...x });
+{
+  const c = first; await call('PUT', '/admin/booking', { depositPct: 100, maxPerDay: 0, ride: { on: true } });
+  ok(c.booking.depositPct === 100 && c.settings.payTo.length === 1 && c.settings.payTo[0].number === '01110355674', 'InstaPay only, paid in full');
+  ok(c.settings.ride.on && c.settings.ride.points.length === 2 && c.settings.pages.filter(p => p.guide).length === 5 && c.settings.pages.find(p => p.id === 'delivery').blocks.some(b => b.type === 'ride'), 'two places, five guides');
+  let r = await call('POST', '/orders', FULL({ ride: { from: 'suez', lat: 29.97, lng: 32.53, low: 1, place: 'السويس' } }), ''); ok(r.s === 201 && r.d.total === 1450 && r.d.depositDue === 1450 && !r.d.shippingTbd, 'all paid at booking, the ride is not added');
+  let v = (await call('GET', `/orders/${r.d.id}/status?k=${r.d.key}`, null, '')).d; ok(v.ride.from === 'suez' && v.ride.low >= 50 && v.ride.high > v.ride.low && v.ride.lat === undefined, 'ride worked out by the server ' + JSON.stringify(v.ride));
+  r = await call('POST', `/admin/orders/${r.d.id}/payments`, { amount: 1450, method: 'instapay' }); ok(r.d.status === 'confirmed' && r.d.remaining === 0, 'full payment confirms');
+  r = await call('POST', '/admin/orders', FULL({ fulfilment: 'pickup', ride: { from: 'nowhere' }, customer: { name: 'سارة', phone: '01000000999' } })); ok(r.s === 201 && r.d.total === 1450, 'pickup with an unknown place falls back ' + JSON.stringify(r.d));
+  r = await call('POST', '/ride', { lat: 30.05, lng: 31.24 }, ''); ok(r.s === 200 && r.d.from[0].km < 45 && r.d.from[1].km > 120 && r.d.from[1].low > r.d.from[0].low, 'price from both places ' + JSON.stringify(r.d.from));
+  ok((await call('POST', '/ride', { lat: 51, lng: 0 }, '')).s === 404 && (await call('POST', '/ride', {}, '')).s === 400, 'outside Egypt, nothing written');
+  r = await call('PUT', '/admin/booking', { ride: { perKm: 6, min: -4 } }); ok(r.d.ride.perKm === 6 && r.d.ride.min === 0 && r.d.ride.points.length === 2, 'the owner sets the rates');
+  r = await call('PUT', '/admin/settings', { tracking: { gtm: 'GTM-ABC1234' } }); ok(r.s === 200, 'tag manager'); ok((await call('PUT', '/admin/settings', { tracking: { gtm: 'x' } })).s === 400, 'bad tag manager id');
+}
 console.log(bad ? `${bad} of ${n} FAILED` : `ALL OK STUDIO (${n})`);
