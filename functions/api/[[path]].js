@@ -3,6 +3,7 @@
 // back to the earlier Firebase storage; on D1's first run that data is copied over.
 import { createApp } from '../../server/cf/mini-app.js';
 import { mountRoutes } from '../../server/routes.js';
+import { DATA_SHAPE } from '../../server/model.js';
 import { firebase, requestStore, fileKey, Conflict as FbConflict } from '../../server/cf/store.js';
 import { openCloudflare } from '../../server/cf/mail-socket.js';
 import { d1Store, files, ensureSchema, Conflict as D1Conflict } from '../../server/cf/d1.js';
@@ -44,7 +45,7 @@ let memo = { key: '', body: null, type: '' };
 async function cachedCatalog(request, env, ctx, build) {
   await ensureSchema(env.DB);
   const v = (await env.DB.prepare('SELECT v FROM ver WHERE id = 1').first())?.v ?? 0;
-  const url = new URL(request.url); url.searchParams.set('__v', String(v));
+  const url = new URL(request.url); url.searchParams.set('__v', `${DATA_SHAPE}.${v}`);   // a new version of the data's shape is a new copy too
   const key = url.toString();
   if (memo.key === key) return new Response(memo.body, { headers: { 'content-type': memo.type, 'cache-control': 'no-store', 'x-pl-cache': 'memory' } });
   const edge = globalThis.caches?.default;

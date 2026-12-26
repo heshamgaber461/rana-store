@@ -112,6 +112,8 @@ function payFirst(db) {
   const cols = s.site?.footer?.columns;
   if (cols && cols.length < 4 && !cols.some(c => c.auto === 'guides')) cols.push(...defaultSite().footer.columns.filter(c => c.auto === 'guides'));
 }
+// Raise this with every change that rewrites saved data.
+export const DATA_SHAPE = 5;
 export function migrate(db, media = []) {
   let changed = false;
   if (((db.meta ||= {}).wording || 1) < 2) { if (db.settings) newWording(db); db.meta.wording = 2; changed = true; }
