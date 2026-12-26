@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { LayoutGrid, ReceiptText, ScanLine, Flower2, Boxes, Scissors, CalendarDays, Truck, Undo2, Users, BarChart3, Megaphone, Settings as Cog, History, LogOut, Search, ExternalLink, Menu, X, Images, GalleryHorizontal, UserCog, KeyRound, Landmark, Wallet, FileText, Barcode as BarcodeIcon, Download, WifiOff, RefreshCw, Clock, FileSignature, CalendarClock, Vault, Lightbulb, Tags } from 'lucide-react';
+import { ListChecks, LayoutGrid, ReceiptText, ScanLine, Flower2, Boxes, Scissors, CalendarDays, Truck, Undo2, Users, BarChart3, Megaphone, Settings as Cog, History, LogOut, Search, ExternalLink, Menu, X, Images, GalleryHorizontal, UserCog, KeyRound, Landmark, Wallet, FileText, Barcode as BarcodeIcon, Download, WifiOff, RefreshCw, Clock, FileSignature, CalendarClock, Vault, Lightbulb, Tags } from 'lucide-react';
 import { api, asset, getToken, setToken, whenSignedOut } from '../lib/api.js';
 import { Toast } from './ui.jsx';
 import { Returns } from './ops.jsx';
@@ -13,6 +13,7 @@ import { Team, PasswordForm, ForgotPassword } from './team.jsx';
 import { Website } from './website.jsx';
 import { Accounting, Money, Invoices } from './books.jsx';
 import { Labels } from './labels.jsx';
+import { Helper, Ask } from './helper.jsx';
 import { setupApp, useOnline, useQueue, syncSales, useInstall, forgetOfflineData } from './offline.js';
 import { Modal } from './ui.jsx';
 import { getLang, setLang, startArabic, loadNames } from './lang.js';
@@ -20,6 +21,7 @@ import './os.css';
 
 const MODULES = [
   { g: 'Daily work', id: 'today', label: 'Today', icon: LayoutGrid, C: Today },
+  { id: 'helper', label: 'To do', icon: ListChecks, C: Helper, all: true },
   { id: 'orders', label: 'Orders', icon: ReceiptText, C: Orders },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays, C: Calendar },
   { id: 'pos', label: 'Quick sale', icon: ScanLine, C: Pos },
@@ -144,7 +146,7 @@ export default function RanaOS({ route }) {
 
   const session = { access: { [user.role]: me.access } };
   const access = session.access[user.role] || [];
-  const allowed = MODULES.filter(m => access.includes('*') || access.includes(m.id));
+  const allowed = MODULES.filter(m => m.all || access.includes('*') || access.includes(m.id));
   const id = route.split('/').filter(Boolean)[0] || 'today';
   const mod = allowed.find(m => m.id === id) || allowed[0];
   const search = e => {
@@ -207,6 +209,7 @@ export default function RanaOS({ route }) {
           <mod.C route={route.split('/').filter(Boolean).slice(1)} notify={notify} user={user} />
         </main>
       </div>
+      <Ask notify={notify} />
       {pw && <PasswordForm user={user} close={() => setPw(false)} notify={notify} onSaved={u => setMe({ ...me, user: u })} />}
       {leaving && <Modal title="Your shift is open" onClose={() => setLeaving(false)}><div className="os-choices">
         <button onClick={() => { setLeaving(false); signOut(); }}><b>Sign out and keep the shift open</b><small>At the next sign-in you carry on the same shift and the same drawer.</small></button>

@@ -528,7 +528,7 @@ export function mountTill(app, { wrap, getDb, save, audit, move, row, nextId, cl
   app.get('/api/admin/backup', wrap(async (req, res) => {
     if (ownerOnly(req, res)) return;
     const db = await ready(); const out = {};
-    for (const k of Object.keys(db)) if (!['secrets', 'sessions'].includes(k)) out[k] = db[k];
+    for (const k of Object.keys(db)) if (!['secrets', 'sessions', 'helper'].includes(k)) out[k] = db[k];
     out.users = db.users.map(u => ({ id: u.id, username: u.username, name: u.name, role: u.role, active: u.active }));
     audit(db, req, 'backup.downloaded', ''); await save();
     res.json({ app: 'Rana Gaber OS', at: new Date().toISOString(), data: out });

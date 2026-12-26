@@ -58,8 +58,17 @@ async function cachedCatalog(request, env, ctx, build) {
   return new Response(body, { headers: { 'content-type': type, 'cache-control': 'no-store', 'x-pl-cache': 'miss' } });
 }
 
+// The morning summary goes out with the first visit after 9; asked at most every 10 minutes.
+let knocked = 0;
+function morning(ctx) {
+  const h = (new Date().getUTCHours() + 2) % 24;
+  if (!ctx.env.DB || h < 8 || Date.now() - knocked < 600000) return;
+  knocked = Date.now();
+  try { ctx.waitUntil(handle(new Request(new URL('/api/helper/morning', ctx.request.url), { method: 'POST' }), ctx.env).catch(() => null)); } catch { /* next time */ }
+}
 export async function onRequest(ctx) {
   const { request, env } = ctx;
+  morning(ctx);
   if (env.DB && request.method === 'GET' && CACHEABLE.has(new URL(request.url).pathname)) {
     try { return await cachedCatalog(request, env, ctx, () => handle(request, env)); } catch (e) { console.error(e); }
   }

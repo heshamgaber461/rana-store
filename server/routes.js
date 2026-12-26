@@ -2,6 +2,7 @@ import { LOCATIONS, ROLES, ROLE_ACCESS, FULL_ROLES, HOME_BLOCKS } from './model.
 import { mountMirror } from './mirror.js';
 import { mountRide } from './ride.js';
 import { publicCatalog } from './public.js';
+import { mountHelper, pushOrder } from './helper.js';
 import { hashPassword, checkPassword, publicUser, randomHex, tokenHash, passwordProblem, tooMany, clearLimit, newRecovery, checkRecovery, newMailCode, plainCode } from './auth.js';
 import { sendMail, isEmail } from './mail.js';
 import { createCheckout, verifyProcessed, verifyResponse, PAYMOB_DEFAULTS } from './paymob.js';
@@ -66,6 +67,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
     await save();
   }
   async function alertNewOrder(db, order) {
+    await pushOrder(db, order);
     const t = db.secrets?.telegram;
     if (!t?.botToken || !t?.chatId) return;
     const lines = order.lines.map(l => `• ${l.nameAr || l.name} (${l.productSku}) × ${l.qty}`).join('\n');
@@ -277,7 +279,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
       const p = (req.path.replace(/^\/api\/admin/, '') || req.path).split('/')[1] || '';
       const mods = ROLE_ACCESS[u.role] || [];
       const reads = req.method === 'GET';
-      const ok = mods.some(m => (PATHS[m] || []).includes(p) || (reads && (READS[m] || []).includes(p)));
+      const ok = p === 'helper' || mods.some(m => (PATHS[m] || []).includes(p) || (reads && (READS[m] || []).includes(p)));
       if (!ok) return res.status(403).json({ error: 'Your account does not open this screen.' });
     }
     next();
@@ -295,6 +297,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
   };
   mountTill(app, { wrap, getDb, save, audit: (...x) => audit(...x), move: (...x) => move(...x), row: (...x) => row(...x), nextId: (...x) => nextId(...x), clip, ownerOnly });
   mountMirror(app, { wrap, getDb, tooMany, ipOf, ai });
+  mountHelper(app, { wrap, getDb, save, audit: (...a) => audit(...a), tooMany, ai, after });
   mountRide(app, { wrap, getDb, tooMany, ipOf });
   mountBouquets(app, { wrap, getDb, save, after, clip, egMobile, tooMany, ipOf, promoFor, zoneFee, randomHex, startCard, by, assignBarcodes, ownerOnly, audit: (...a) => audit(...a), move: (...a) => move(...a), row: (...a) => row(...a), nextId: (...a) => nextId(...a), alertNewOrder, metaPurchase });
   mountAccounting(app, { wrap, getDb, save, audit: (...a) => audit(...a), ownerOnly: booksOnly });

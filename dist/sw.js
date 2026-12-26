@@ -1,6 +1,6 @@
 // Rana Gaber OS: keeps a copy of the system on the device so it opens and the
 // till keeps selling without internet. Fresh data is always tried first.
-const BUILD = 'my4zz7ye';
+const BUILD = 'my50crr6';
 const SHELL = `pl-shell-${BUILD}`;     // the app itself (this version)
 const MEDIA = 'pl-media';               // photos, fonts, icons
 const DATA = 'pl-data';                 // last copy of what the screens showed
@@ -27,7 +27,21 @@ self.addEventListener('message', event => {
   if (event.data === 'signed-out') caches.delete(DATA);
 });
 
-const DATA_PATHS = /^\/api\/(catalog|auth\/me|admin\/(till|shift|quotes|credit|boxes|insights|prices|stock|customers|orders|summary|settings|locations|lists|invoices|accounting|money|purchasing|returns|reports|alerts|movements|products|bills|suppliers|materials|media|users))/;
+// Notifications: new orders and the morning list, also while the system is closed.
+self.addEventListener('push', event => {
+  let m = {}; try { m = event.data.json(); } catch { /* empty */ }
+  event.waitUntil(self.registration.showNotification(m.title || 'رانا جابر', { body: m.body || '', icon: '/icons/os-192.png', badge: '/icons/os-192.png', dir: 'rtl', lang: 'ar', tag: m.url, data: m.url || '/#/os/today' }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const url = new URL(event.notification.data || '/#/os/today', self.location.origin).href;
+    for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) if (c.url.includes('#/os')) { await c.focus(); return c.navigate ? c.navigate(url).catch(() => null) : null; }
+    return self.clients.openWindow(url);
+  })());
+});
+
+const DATA_PATHS = /^\/api\/(catalog|auth\/me|admin\/(till|shift|quotes|credit|boxes|insights|prices|stock|customers|orders|summary|settings|locations|lists|invoices|accounting|money|purchasing|returns|reports|alerts|movements|products|bills|suppliers|materials|media|users|helper))/;
 
 self.addEventListener('fetch', event => {
   const req = event.request;
