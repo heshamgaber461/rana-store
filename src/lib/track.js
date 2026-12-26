@@ -1,5 +1,5 @@
 // Ad and analytics tags. Nothing loads until an ID is saved in Rana Gaber OS > Settings > Tracking.
-let ready = false, ids = {};
+let ready = false, ids = {}, waiting = [];
 const ok = {
   meta: v => /^\d{10,20}$/.test(v || ''),
   tiktok: v => /^[A-Z0-9]{10,30}$/i.test(v || ''),
@@ -39,6 +39,7 @@ export function initTracking(t = {}) {
     window.gtag('config', ids.ga4, { send_page_view: false, ...page() });
     script(`https://www.googletagmanager.com/gtag/js?id=${ids.ga4}`);
   }
+  for (const [e, d] of waiting.splice(0)) track(e, d);
 }
 
 // The page address without the order key: an order link carries the client's private key.
@@ -46,7 +47,7 @@ const page = () => { const u = new URL(window.location.href); u.searchParams.del
 
 // One call per event; each tag gets its own names.
 export function track(event, d = {}) {
-  if (!ready) return;
+  if (!ready) { if (typeof window !== 'undefined' && !/\/order\//.test(window.location.pathname)) waiting = [...waiting, [event, d]].slice(-10); return; }
   const value = d.value != null ? Number(d.value) : undefined;
   const items = d.items || [];
   try {

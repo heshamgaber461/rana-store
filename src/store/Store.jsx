@@ -99,9 +99,11 @@ export default function Store({ url, initial }) {
   useEffect(() => keep('rg.day', day), [day]);
   useEffect(() => { setOpen(''); }, [url]);
   useHead(url, data);
-  useEffect(() => { if (data?.settings?.tracking) initTracking(data.settings.tracking); }, [data]);
+  // The order page never loads ad or analytics tags: its address holds the client's private key.
+  const priv = path.startsWith('/order/');
+  useEffect(() => { if (data?.settings?.tracking && !priv) initTracking(data.settings.tracking); }, [data, priv]);
   const seen = useRef('');
-  useEffect(() => { if (data && seen.current !== path) { seen.current = path; setTimeout(() => track('PageView'), 0); } }, [path, data]);
+  useEffect(() => { if (data && !priv && seen.current !== path) { seen.current = path; setTimeout(() => track('PageView'), 0); } }, [path, data]);
 
   const ctx = useMemo(() => {
     const products = data?.products || [], s = data?.settings || {};
@@ -129,7 +131,7 @@ export default function Store({ url, initial }) {
   else if (r.page === 'list') page = <List key={r.cat} ctx={ctx} cat={r.cat} query={query} path={path} />;
   else if (product) page = <Product key={product.sku} p={product} ctx={ctx} add={add} />;
   else if (r.page === 'mirror') { const b = ctx.products.find(p => p.sku === String(query.b || '').toUpperCase()), s = { title: T.en.mirTitle, titleAr: T.ar.mirTitle }; page = <Suspense fallback={<div className="wrap blank"><p className="wait">{t.loading}</p></div>}><Mirror key={query.b || 'm'} full ctx={ctx} u={U()} first={canHold(b) ? b : undefined} title={canHold(b) ? nameOf(b) : lang === 'ar' ? s.titleAr : s.title} text={canHold(b) ? lineOf(b) : t.mirText} /></Suspense>; }
-  else if (r.page === 'checkout') page = <Checkout ctx={ctx} lines={lines} setQty={setQty} done={o => { setBag([]); if (o.checkoutUrl) window.location.href = o.checkoutUrl; else go(`/order/${o.id}?k=${o.key}`); }} />;
+  else if (r.page === 'checkout') page = <Checkout ctx={ctx} lines={lines} setQty={setQty} done={o => { setBag([]); if (o.checkoutUrl) window.location.href = o.checkoutUrl; else window.location.assign(h(`/order/${o.id}?k=${o.key}`)); }} />;
   else if (r.page === 'order') page = <Order key={r.id} id={r.id} k={query.k} ctx={ctx} />;
   else if (r.page === 'track') page = <Track ctx={ctx} />;
   else if (r.page === 'content') page = <Content pg={by(ctx.pages, r.id)} ctx={ctx} />;
@@ -403,7 +405,7 @@ function Order({ id, k, ctx }) {
 }
 function Track({ ctx }) {
   const { t } = ctx, [f, setF] = useState({ id: '', phone: '' }), [err, setErr] = useState('');
-  return <div className="wrap narrow"><h1>{t.trTitle}</h1><p className="lead">{t.trText}</p><form onSubmit={async e => { e.preventDefault(); setErr(''); try { const o = await api('/orders/track', { method: 'POST', body: f }); go(`/order/${o.id}?k=${o.key}`); } catch (x) { setErr(said(x.message)); } }}><label className="fld">{t.orderNo}<input dir="ltr" placeholder="RG-1001" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} required /></label><label className="fld">{t.phone}<input dir="ltr" type="tel" inputMode="tel" placeholder="01012345678" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} required /></label>{err && <p className="oops" role="alert">{err}</p>}<button className="btn big">{t.trGo}</button></form></div>;
+  return <div className="wrap narrow"><h1>{t.trTitle}</h1><p className="lead">{t.trText}</p><form onSubmit={async e => { e.preventDefault(); setErr(''); try { const o = await api('/orders/track', { method: 'POST', body: f }); window.location.assign(h(`/order/${o.id}?k=${o.key}`)); } catch (x) { setErr(said(x.message)); } }}><label className="fld">{t.orderNo}<input dir="ltr" placeholder="RG-1001" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} required /></label><label className="fld">{t.phone}<input dir="ltr" type="tel" inputMode="tel" placeholder="01012345678" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} required /></label>{err && <p className="oops" role="alert">{err}</p>}<button className="btn big">{t.trGo}</button></form></div>;
 }
 
 /* ------------------------------------------------------------------ pages and footer */
