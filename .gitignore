@@ -5,3 +5,4 @@ server/data
 .dev.vars
 dist/**/*.br
 dist/**/*.gz
+.ssr

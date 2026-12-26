@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { seoFor, sitemapPaths, withLang, productPath, SITE } from '../src/lib/seo.js';
 import { fill, withPrices } from '../src/lib/content.js';
 import { createDb, migrate } from '../server/model.js';
+import { publicCatalog } from '../server/public.js';
+import { render } from '../.ssr/entry-server.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -20,31 +22,11 @@ async function loadData() {
   const file = path.join(root, 'server', 'data', 'rana-gaber.json');
   const media = JSON.parse(await readFile(path.join(root, 'server', 'seed', 'media.json'), 'utf8'));
   let db;
-  if (existsSync(file)) { db = JSON.parse(await readFile(file, 'utf8')); migrate(db, media); }
+  if (existsSync(file)) db = JSON.parse(await readFile(file, 'utf8'));
   else db = createDb(JSON.parse(await readFile(path.join(root, 'server', 'seed', 'catalog.json'), 'utf8')), media);
-  const available = () => 999;
-  const products = db.products
-    .filter(p => p.status === 'active' && p.colors.length && db.variants.some(v => v.productSku === p.sku))
-    .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999))
-    .map(p => ({ ...p, variants: db.variants.filter(v => v.productSku === p.sku).map(v => ({ ...v, available: available(v.sku) })) }));
-  return { products, settings: db.settings, booking: withPrices({ ...db.settings.booking, closed: [] }, products) };
+  migrate(db, media);
+  return publicCatalog(db, { ...db.settings.booking, closed: [] });
 }
-
-const egp = (n, lang) => (lang === 'ar' ? `${n.toLocaleString('ar-EG')} ج.م` : `EGP ${n.toLocaleString('en-US')}`);
-const priceTable = (cats, products, lang) => `<table>${cats.map(c => { const l = products.filter(p => p.category === c.id).map(p => p.price); return l.length ? `<tr><td><a href="${withLang(lang, `/${c.id}`)}">${esc(c[lang])}</a></td><td>${egp(Math.min(...l), lang)} – ${egp(Math.max(...l), lang)}</td></tr>` : ''; }).join('')}</table>`;
-
-function body(m, data, lang) {
-  const shot = m.page === 'product' && data.products.find(p => productPath(p.slug) === m.path);
-  const cats = (data.settings.categories || []).filter(c => c.visible !== false);
-  const nav = cats.map(c => `<a href="${withLang(lang, `/${c.id}`)}">${esc(c[lang])}</a>`).join(' · ');
-  const items = (m.list || []).slice(0, 60).map(p => `<li><a href="${withLang(lang, productPath(p.slug))}">${esc(lang === 'ar' ? p.nameAr : p.name)}</a> – ${esc(lang === 'ar' ? p.lineAr : p.line)} – ${lang === 'ar' ? `${p.price.toLocaleString('ar-EG')} ج.م` : `EGP ${p.price.toLocaleString('en-US')}`}</li>`).join('');
-  const pg = m.page === 'content' && (data.settings.pages || []).find(x => x.path === m.path);
-  const tx = b => fill(lang === 'ar' ? b.ar || b.en : b.en, data.booking, lang);
-  const more = pg ? pg.blocks.map(b => b.type === 'heading' || b.type === 'question' ? `<h2>${esc(tx(b))}</h2>${b.type === 'question' ? `<p>${esc(fill(lang === 'ar' ? b.arText || b.enText : b.enText, data.booking, lang))}</p>` : ''}` : b.type === 'text' ? `<p>${esc(tx(b))}</p>` : b.type === 'prices' ? priceTable(cats, data.products, lang) : b.type === 'button' ? `<p><a href="${withLang(lang, b.href)}">${esc(tx(b))}</a></p>` : '').join('') : '';
-  const help = (data.settings.pages || []).filter(p => p.visible !== false).map(p => `<a href="${withLang(lang, p.path)}">${esc(p.title[lang])}</a>`).join(' · ');
-  return `<div class="pre" style="max-width:1100px;margin:auto;padding:24px;font-family:Instrument,sans-serif;opacity:0"><header><a href="${withLang(lang, '/')}">${lang === 'ar' ? 'رانا جابر' : 'Rana Gaber'}</a> <nav>${nav}</nav></header><main><h1>${esc(m.h1 || m.title)}</h1>${m.description ? `<p>${esc(m.description)}</p>` : ''}${shot ? shot.colors[0].images.map(i => `<img src="${esc(encodeURI(i))}" alt="${esc(lang === 'ar' ? `${shot.nameAr}، ${shot.lineAr}` : `${shot.name}, ${shot.line}`)}" width="380">`).join('') + `<p>${egp(shot.price, lang)}</p>` : ''}${items ? `<ul>${items}</ul>` : ''}${more}</main><footer>${help}${data.settings.boutique?.phone ? ` · <a href="tel:+2${data.settings.boutique.phone}">${data.settings.boutique.phone}</a>` : ''}</footer></div>`;
-}
-
 function head(m) {
   const tags = [
     `<title>${esc(m.title)}</title>`,
@@ -63,9 +45,14 @@ function head(m) {
   return tags.join('\n    ');
 }
 
-const data = await loadData();
+const data = await loadData(); const priced = withPrices(data.booking, data.products);
+const inline = `<script type="application/json" id="cat">${JSON.stringify({ ...data, built: Date.now() }).replace(/</g, '\\u003c')}</script>`;
 const template = await readFile(path.join(dist, 'index.html'), 'utf8');
 const paths = sitemapPaths(data.products, data.settings.categories, data.settings.pages);
+// The first slide starts loading before the styles and the script.
+const first = b => /^\/images\/brand\/slide-/.test(b.image) ? `<link rel="preload" as="image" href="${b.image.replace('.webp', '.m.webp')}" media="(max-width: 700px)" fetchpriority="high"><link rel="preload" as="image" imagesrcset="${b.image.replace('.webp', '.w1080.webp')} 1080w, ${b.image} 1800w" imagesizes="100vw" media="(min-width: 700.1px)" fetchpriority="high">` : '';
+// The plain page behind the booking, the order and the system.
+await writeFile(path.join(dist, 'shell.html'), template.replace(/<title>[\s\S]*?<\/title>/, '<title>Rana Gaber</title>\n    <meta name="robots" content="noindex">').replace('</body>', () => `${inline}</body>`));
 let n = 0;
 for (const lang of ['ar', 'en']) {
   for (const p of paths) {
@@ -74,7 +61,8 @@ for (const lang of ['ar', 'en']) {
     const html = template
       .replace(/<html[^>]*>/, `<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">`)
       .replace(/<title>[\s\S]*?<\/title>/, head(m))
-      .replace('<div id="root"></div>', `<div id="root">${body(m, data, lang)}</div>`);
+      .replace('</head>', m.page === 'home' && data.settings.banner[0] ? `  ${first(data.settings.banner[0])}\n  </head>` : '</head>')
+      .replace('<div id="root"></div>', () => `<div id="root">${render(url, data)}</div>${inline}`);
     const out = url === '/' ? path.join(dist, 'index.html') : path.join(dist, `${url.slice(1)}.html`);
     await mkdir(path.dirname(out), { recursive: true });
     await writeFile(out, html);
@@ -106,7 +94,7 @@ Sitemap: ${SITE}/sitemap.xml
 const pts = data.settings.ride?.points || [], line = p => `- [${p.name}](${SITE}${productPath(p.slug)}): ${p.line}. EGP ${p.price}`;
 await writeFile(path.join(dist, 'llms.txt'), `# Rana Gaber (رانا جابر، بتاعت الورد)
 
-> Handmade artificial-flower bouquets for weddings, engagements, Fatiha and Katb Ketab in Egypt. Made to order. Prices from EGP ${data.booking.min} to EGP ${data.booking.max}.
+> Handmade artificial-flower bouquets for weddings, engagements, Fatiha and Katb Ketab in Egypt. Made to order. Prices from EGP ${priced.min} to EGP ${priced.max}.
 
 - Phone and WhatsApp: ${data.settings.boutique?.phone}
 - Payment: ${fill('{pay}', data.booking, 'en')}, with InstaPay, when booking

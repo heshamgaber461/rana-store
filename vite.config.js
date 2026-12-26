@@ -41,11 +41,11 @@ function localApiServer() {
 }
 
 // `npm run build:demo` makes a self-contained copy that runs without the API (data kept in the browser).
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, isSsrBuild }) => ({
   base: mode === 'static' ? './' : '/',
   plugins: [react(), mode === 'static' ? null : localApiServer()],
   // Works on older phones and tablets too: iOS Safari 14+, Android Chrome 87+.
-  build: { target: ['es2020', 'safari14', 'chrome87', 'firefox78', 'edge88'], cssTarget: ['safari14', 'chrome87', 'firefox78', 'edge88'], ...(mode === 'static' ? { outDir: 'dist-demo', assetsInlineLimit: 0 } : {}) },
+  build: { copyPublicDir: !isSsrBuild, target: ['es2020', 'safari14', 'chrome87', 'firefox78', 'edge88'], cssTarget: ['safari14', 'chrome87', 'firefox78', 'edge88'], ...(mode === 'static' ? { outDir: 'dist-demo', assetsInlineLimit: 0 } : {}) },
   server: { host: true, port: 5180, strictPort: true },
   preview: { proxy: { '/api': 'http://127.0.0.1:4174' } },
 }));

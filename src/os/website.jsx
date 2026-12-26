@@ -21,7 +21,7 @@ function Order({ i, n, onMove, onTop }) {
 
 /* ------------------------------------------------------------------ Online store dashboard */
 const TABS = [
-  ['overview', 'Overview'], ['homepage', 'Homepage'], ['banner', 'Opening picture'], ['header', 'Header and menu'], ['footer', 'Footer'],
+  ['overview', 'Overview'], ['homepage', 'Homepage'], ['banner', 'Opening slider'], ['header', 'Header and menu'], ['footer', 'Footer'],
   ['pages', 'Pages'], ['categories', 'Categories'], ['products', 'Products'],
 ];
 export function Website({ notify, route }) {
@@ -92,7 +92,7 @@ function Overview({ go }) {
   const cards = [
     ['products', Package, 'Products', `${live} on the website`, `${drafts} drafts${noPhoto ? ` · ${noPhoto} without a photo` : ''}`],
     ['categories', FolderTree, 'Categories', `${cats.filter(c => c.visible !== false).length} shown`, `${cats.filter(c => c.visible === false).length} hidden`],
-    ['banner', GalleryHorizontal, 'Opening picture', 'Title, text and three photos', ''],
+    ['banner', GalleryHorizontal, 'Opening slider', 'Wide pictures with a title and a button', ''],
     ['homepage', LayoutTemplate, 'Homepage', `Blocks shown: ${(s.home || []).filter(b => b.on).length}`, 'Order and visibility'],
     ['header', PanelTop, 'Header and menu', `${nav.length} menu links`, `${(s.site?.announce?.items || []).length} announcement lines`],
     ['footer', PanelBottom, 'Footer', `${(s.site?.footer?.columns || []).length} link columns`, 'Contact, social, payments'],
@@ -401,6 +401,7 @@ function PageDrawer({ page, isNew, taken, close, onSave }) {
         <Bi label="Title in search results" value={{ en: pg.seo?.en?.title, ar: pg.seo?.ar?.title }} onChange={x => set({ seo: { en: { ...pg.seo?.en, title: x.en }, ar: { ...pg.seo?.ar, title: x.ar } } })} />
         <Bi label="Description in search results" rows={2} value={{ en: pg.seo?.en?.description, ar: pg.seo?.ar?.description }} onChange={x => set({ seo: { en: { ...pg.seo?.en, description: x.en }, ar: { ...pg.seo?.ar, description: x.ar } } })} />
       </details>
+      <button className="os-btn os-btn-ghost" onClick={add}>Add a slide</button>
       {pick !== null && (
         <Modal title="Choose a photo" onClose={() => setPick(null)} actions={<button className="os-btn" onClick={() => setPick(null)}>Done</button>}>
           <PhotoPicker single uploadTo="pages" selected={[blocks[pick]?.src].filter(Boolean)} onToggle={src => { setB(pick, { src }); setPick(null); }} />
@@ -466,7 +467,7 @@ function StoreProducts({ notify }) {
 
 /* ------------------------------------------------------------------ Homepage blocks */
 const BLOCKS = {
-  banner: ['Opening picture', 'The large picture, the title and the date check.'], categories: ['Shop by occasion', 'The four occasions with their photos.'], picks: ['Picks', 'Bouquets marked for the homepage.'],
+  banner: ['Opening slider', 'The wide pictures at the top.'], brides: ['Our brides', 'Photos of brides with their bouquets.'], mirror: ['Find my bouquet', 'A strip that opens the dress helper.'], categories: ['Shop by occasion', 'The four occasions with their photos.'], picks: ['Picks', 'Bouquets marked for the homepage.'],
   tones: ['Shop by colour', 'Colours that lead to the bouquets that carry them.'], how: ['How booking works', 'The three steps of booking.'], faq: ['Questions', 'The first questions from the questions page.'], contact: ['WhatsApp band', 'Invites the client to message you.'],
 };
 
@@ -511,7 +512,7 @@ export function Banner({ notify }) {
   const dirty = slides || secs !== null;
   const set = (i, patch) => setSlides(list.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const save = async () => { try { await api('/admin/banner', { method: 'PUT', body: { slides: list, seconds } }); notify('Banner saved. It is live on the website now.'); setSlides(null); setSecs(null); reload(); } catch (e) { notify(e.message, 'err'); } };
-  const add = () => setSlides([...list, { id: `slide-${Date.now().toString(36)}`, image: list[0]?.image || '', images: [], fit: 'edit', theme: 'light', bg: '#ffffff', kicker: '', kickerAr: '', title: 'New slide', titleAr: 'شريحة جديدة', text: '', textAr: '', cta: 'Shop now', ctaAr: 'تسوّقي الآن', href: '/bouquets' }]);
+  const add = () => setSlides([...list, { id: `slide-${Date.now().toString(36)}`, image: list[0]?.image || '', images: [], fit: 'edit', theme: 'light', bg: '#ffffff', kicker: '', kickerAr: '', title: 'New slide', titleAr: 'شريحة جديدة', text: '', textAr: '', cta: 'See the bouquets', ctaAr: 'شوفي البوكيهات', href: '/bouquets' }]);
   const ar = lang === 'ar';
   const k = f => (ar ? `${f}Ar` : f);
   const links = linkOptions(settings.categories || []);
@@ -535,19 +536,18 @@ export function Banner({ notify }) {
                 {s.image && <img src={asset(s.image)} alt="" style={{ objectFit: s.fit === 'cover' ? 'cover' : 'contain', mixBlendMode: s.fit === 'cover' ? 'normal' : 'multiply' }} />}
                 <span><ImageIcon size={13} /> Main photo</span>
               </button>
-              {[1, 2].map(j => (
+              {[1].map(j => (
                 <button key={j} className="os-slide-img os-slide-img-sm" onClick={() => setPick([i, j])} title={`Photo ${j + 1}`}>
                   {s.images?.[j] && <img src={asset(s.images[j])} alt="" style={{ objectFit: 'contain', mixBlendMode: 'multiply' }} />}
-                  <span><ImageIcon size={12} /> {s.images?.[j] ? `Photo ${j + 1}` : `Add photo ${j + 1}`}</span>
+                  <span><ImageIcon size={12} /> {s.images?.[j] ? 'Phone photo' : 'Phone photo'}</span>
                 </button>
               ))}
             </div>
             <div className="os-slide-form" dir={ar ? 'rtl' : 'ltr'}>
               <div className="os-row-between"><div className="os-seg" data-notr>{[['ar', 'عربي'], ['en', 'English']].map(([k2, l2]) => <button key={k2} className={lang === k2 ? 'on' : ''} onClick={() => setLang(k2)}>{l2}</button>)}</div>
-                
+                <span className="os-row"><Order i={i} n={list.length} onMove={d => setSlides(move(list, i, d))} />{list.length > 1 && <button className="os-btn os-btn-ghost os-btn-sm" onClick={() => setSlides(list.filter((_, j) => j !== i))}>Remove</button>}</span>
               </div>
               <Field label="Title"><input className="os-input" value={s[k('title')] || ''} onChange={e => set(i, { [k('title')]: e.target.value })} /></Field>
-              <Field label="Text"><textarea className="os-input" rows="2" value={s[k('text')] || ''} onChange={e => set(i, { [k('text')]: e.target.value })} /></Field>
               <div className="os-grid2">
                 <Field label="Button"><input className="os-input" value={s[k('cta')] || ''} onChange={e => set(i, { [k('cta')]: e.target.value })} /></Field>
                 <Field label="Button opens"><select className="os-input" value={s.href} onChange={e => set(i, { href: e.target.value })}>
@@ -559,13 +559,14 @@ export function Banner({ notify }) {
           </section>
         ))}
       </div>
+      <button className="os-btn os-btn-ghost" onClick={add}>Add a slide</button>
       {pick !== null && (
         <Modal title="Choose a photo" onClose={() => setPick(null)} actions={<button className="os-btn" onClick={() => setPick(null)}>Done</button>}>
           <PhotoPicker single uploadTo="banners" initialCat="all" selected={[pick[1] ? list[pick[0]].images?.[pick[1]] : list[pick[0]].image].filter(Boolean)} onToggle={src => {
             const sl = list[pick[0]];
             const imgs = [sl.image, ...(sl.images || []).slice(1)];
             imgs[pick[1]] = src;
-            set(pick[0], pick[1] ? { images: [sl.image, imgs[1] || '', imgs[2] || ''] } : { image: src, images: [src, ...(sl.images || []).slice(1)] });
+            set(pick[0], pick[1] ? { images: [sl.image, imgs[1] || ''], tall: imgs[1] || '' } : { image: src, images: [src, ...(sl.images || []).slice(1)] });
             setPick(null);
           }} />
         </Modal>

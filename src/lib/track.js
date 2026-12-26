@@ -36,10 +36,13 @@ export function initTracking(t = {}) {
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag('js', new Date());
-    window.gtag('config', ids.ga4, { send_page_view: false });
+    window.gtag('config', ids.ga4, { send_page_view: false, ...page() });
     script(`https://www.googletagmanager.com/gtag/js?id=${ids.ga4}`);
   }
 }
+
+// The page address without the order key: an order link carries the client's private key.
+const page = () => { const u = new URL(window.location.href); u.searchParams.delete('k'); u.hash = ''; return { page_location: u.toString(), page_title: document.title }; };
 
 // One call per event; each tag gets its own names.
 export function track(event, d = {}) {
@@ -60,10 +63,10 @@ export function track(event, d = {}) {
     const shop = { currency: 'EGP', value, transaction_id: event === 'Purchase' ? d.eventId : undefined, items: items.map(i => ({ item_id: i.id, item_name: i.name, price: i.price, quantity: i.qty || 1 })) };
     if (ids.gtm) {
       if (event !== 'PageView') window.dataLayer.push({ ecommerce: null });
-      window.dataLayer.push({ event: g, page_location: window.location.href, page_title: document.title, ...(event === 'PageView' ? {} : { ecommerce: shop }) });
+      window.dataLayer.push({ event: g, ...page(), ...(event === 'PageView' ? {} : { ecommerce: shop }) });
     }
     if (ids.ga4) {
-      window.gtag('event', g, event === 'PageView' ? { page_location: window.location.href, page_title: document.title } : shop);
+      window.gtag('event', g, event === 'PageView' ? page() : { ...shop, ...page() });
     }
   } catch { /* a blocked tag never breaks the shop */ }
 }

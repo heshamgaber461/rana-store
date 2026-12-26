@@ -1,14 +1,24 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, ShoppingBag, X, Menu, ArrowLeft, ArrowRight, Minus, Plus, Check, Copy, Phone } from 'lucide-react';
 import { api, egp, asset, pic, small } from '../lib/api.js';
 import { navigate } from '../lib/nav.js';
 import { initTracking, track } from '../lib/track.js';
-import { splitUrl, resolve, withLang, cleanHref, seoFor, productPath, intro } from '../lib/seo.js';
+import { SITE, splitUrl, resolve, withLang, cleanHref, seoFor, productPath, intro } from '../lib/seo.js';
 import { T, CATEGORIES, TONES, STYLES, EVENTS, STAGES, SERVER_AR } from '../lib/i18n.js';
 import { navLink, fill, withPrices } from '../lib/content.js';
-import Mirror, { canHold, cut } from './Mirror.jsx';
+import { canHold, cut } from './cut.js';
+import Slider from './Slider.jsx';
 import { useRide, RideBox, RideButtons, RideNote, priceOf, pointName, pointPlace } from './Ride.jsx';
 import './store.css';
+
+const Mirror = lazy(() => import('./Mirror.jsx'));
+// The bouquets come inside the page, or from the last visit when that is newer, and are then refreshed.
+const firstData = initial => {
+  if (initial) return initial;
+  let page = null; try { page = JSON.parse(document.getElementById('cat').textContent); } catch { /* none */ }
+  const kept = read('rg.cat', null);
+  return kept?.at > (page?.built || 0) && kept.d?.products?.length ? kept.d : page;
+};
 
 /* ------------------------------------------------------------------ small things */
 let LANG = 'en';
@@ -73,16 +83,16 @@ function Sheet({ label, onClose, className = '', children }) {
 }
 
 /* ------------------------------------------------------------------ store */
-export default function Store({ url }) {
+export default function Store({ url, initial }) {
   const { lang, path, query } = splitUrl(url);
   LANG = lang;
   const t = T[lang];
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => firstData(initial));
   const [down, setDown] = useState(false);
   const [bag, setBag] = useState(() => read('rg.bag', []));
   const [day, setDay] = useState(() => { const d = read('rg.day', ''); return d && daysTo(d) >= 0 ? d : ''; });
   const [open, setOpen] = useState('');
-  const refresh = useCallback(() => { setDown(false); return api('/catalog').then(setData).catch(() => setDown(true)); }, []);
+  const refresh = useCallback(() => { setDown(false); return api('/catalog').then(d => { setData(d); keep('rg.cat', { at: Date.now(), d }); }).catch(() => setDown(true)); }, []);
   useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; }, [lang]);
   useEffect(() => keep('rg.bag', bag), [bag]);
@@ -118,7 +128,7 @@ export default function Store({ url }) {
   else if (r.page === 'home') page = <Home ctx={ctx} />;
   else if (r.page === 'list') page = <List key={r.cat} ctx={ctx} cat={r.cat} query={query} path={path} />;
   else if (product) page = <Product key={product.sku} p={product} ctx={ctx} add={add} />;
-  else if (r.page === 'mirror') { const b = ctx.products.find(p => p.sku === String(query.b || '').toUpperCase()), s = ctx.settings.banner?.[0] || {}; page = <Mirror key={query.b || 'm'} full ctx={ctx} u={U()} first={canHold(b) ? b : undefined} title={canHold(b) ? nameOf(b) : lang === 'ar' ? s.titleAr : s.title} text={canHold(b) ? lineOf(b) : lang === 'ar' ? s.textAr : s.text} />; }
+  else if (r.page === 'mirror') { const b = ctx.products.find(p => p.sku === String(query.b || '').toUpperCase()), s = { title: T.en.mirTitle, titleAr: T.ar.mirTitle }; page = <Suspense fallback={<div className="wrap blank"><p className="wait">{t.loading}</p></div>}><Mirror key={query.b || 'm'} full ctx={ctx} u={U()} first={canHold(b) ? b : undefined} title={canHold(b) ? nameOf(b) : lang === 'ar' ? s.titleAr : s.title} text={canHold(b) ? lineOf(b) : t.mirText} /></Suspense>; }
   else if (r.page === 'checkout') page = <Checkout ctx={ctx} lines={lines} setQty={setQty} done={o => { setBag([]); if (o.checkoutUrl) window.location.href = o.checkoutUrl; else go(`/order/${o.id}?k=${o.key}`); }} />;
   else if (r.page === 'order') page = <Order key={r.id} id={r.id} k={query.k} ctx={ctx} />;
   else if (r.page === 'track') page = <Track ctx={ctx} />;
@@ -136,13 +146,13 @@ export default function Store({ url }) {
         <div className="head-end">
           <button className="ico" aria-label={t.search} onClick={() => setOpen('search')}><Search size={20} strokeWidth={1.6} /></button>
           <a className="tel" href={telHref(ctx.wa)} aria-label={`${t.callUs} ${ctx.wa}`} onClick={() => track('Contact')}><Phone size={16} strokeWidth={1.6} /><bdi>{ctx.wa}</bdi></a>
-          <button className="lang" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}>{t.lang}</button>
+          <button className={`lang ${lang === 'ar' ? '' : 'ar'}`} onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'} aria-label={t.lang} title={t.lang}>{lang === 'ar' ? 'EN' : 'ع'}</button>
           <button className="bagbtn" aria-label={`${t.bag}: ${count}`} onClick={() => setOpen('bag')}><ShoppingBag size={19} strokeWidth={1.6} /><span>{t.bag}</span><b>{nf(count)}</b></button>
         </div>
       </div></header>
       <main id="main">{page}</main>
       <Footer ctx={ctx} site={site} />
-      {open === 'menu' && <Sheet label={t.menu} className="menu" onClose={() => setOpen('')}><button className="ico x" aria-label={t.close} onClick={() => setOpen('')}><X size={22} /></button><a href={h('/mirror')}>{t.mirror}</a>{links.map(x => <A key={x.id} x={x} />)}<button className="lang" onClick={swap}>{t.lang}</button></Sheet>}
+      {open === 'menu' && <Sheet label={t.menu} className="menu" onClose={() => setOpen('')}><button className="ico x" aria-label={t.close} onClick={() => setOpen('')}><X size={22} /></button><a href={h('/mirror')}>{t.mirror}</a>{links.map(x => <A key={x.id} x={x} />)}<Social site={site} /></Sheet>}
       {open === 'search' && <SearchSheet ctx={ctx} close={() => setOpen('')} />}
       {open === 'bag' && <Bag ctx={ctx} lines={lines} setQty={setQty} close={() => setOpen('')} />}
     </div>
@@ -150,8 +160,8 @@ export default function Store({ url }) {
 }
 
 const A = ({ x, on }) => (x.external ? <a href={x.href} target="_blank" rel="noopener">{x.label}</a> : <a href={h(x.href)} aria-current={on ? 'page' : undefined}>{x.label}</a>);
-function Brand({ ctx }) {
-  return <a className="brand" href={h('/')}>{ctx.settings.logo ? <img src={asset(ctx.settings.logo)} alt="رانا جابر" /> : LANG === 'ar' ? <><b>رانا جابر</b><small>{ctx.t.by}</small></> : <><b>Rana Gaber</b></>}</a>;
+function Brand({ ctx, full }) {
+  return <a className="brand" href={h('/')}><img src={ctx.settings.logo ? asset(ctx.settings.logo) : full ? '/images/brand/logo-full.webp' : '/images/brand/logo.webp'} alt={LANG === 'ar' ? 'رانا جابر، بتاعت الورد' : 'Rana Gaber'} {...(ctx.settings.logo ? {} : full ? { width: 292, height: 520, loading: 'lazy' } : { width: 150, height: 240 })} />{!full && !ctx.settings.logo && <b>{LANG === 'ar' ? 'رانا جابر' : 'Rana Gaber'}</b>}</a>;
 }
 function Announce({ items, seconds = 5 }) {
   const [i, setI] = useState(0);
@@ -175,21 +185,21 @@ function DateCheck({ ctx, id, note = true }) {
 function Home({ ctx }) {
   const { t, lang, products, cats, booking, settings } = ctx;
   const L = (o, k) => (lang === 'ar' ? o[`${k}Ar`] || o[k] : o[k]);
-  const s = settings.banner?.[0] || {}, picks = products.filter(p => p.collection === 'pick').slice(0, 8);
+  const picks = products.filter(p => p.collection === 'pick').slice(0, 8), mine = c => products.filter(p => p.category === c.id || p.also?.includes(c.id));
   const tones = TONES.map(x => ({ ...x, n: products.filter(p => p.tones?.includes(x.id)).length })).filter(x => x.n);
   const faq = by(ctx.pages, 'faq'), eg = products.find(p => p.sku === 'W-01') || products[0];
-  const real = ['W-12', 'E-09', 'K-08', 'F-08', 'E-06', 'K-07', 'W-09', 'E-10', 'K-01'].map(x => products.find(p => p.sku === x)).filter(p => p?.colors[0].images[1]);
   const B = {
-    banner: <Mirror key="banner" ctx={ctx} u={U()} title={L(s, 'title')} text={L(s, 'text')} idle={(s.images?.length ? s.images : [s.image]).map(x => /([wefk]-\d\d)/i.exec(x || '')?.[1].toUpperCase()).filter(Boolean)} />,
-    categories: <section key="categories" className="wrap sec"><h2>{t.occasions}</h2><div className="occ">{cats.map(c => { const list = products.filter(p => p.category === c.id), img = c.image || list[0]?.colors[0].images[0], own = products.find(p => p.colors[0].images[0] === img && canHold(p)); return list.length > 0 && <a key={c.id} href={h(`/${c.id}`)}><span className="occ-p"><img src={own ? cut(own) : small(img)} className={own ? '' : 'flat'} alt="" loading="lazy" /></span><b>{c[lang]}</b><span>{t.bouquets(list.length).replace(String(list.length), nf(list.length))}<br />{t.from} {money(Math.min(...list.map(p => p.price)))}</span></a>; })}</div></section>,
+    banner: settings.banner?.length > 0 && <Slider key="banner" slides={settings.banner} seconds={settings.bannerSeconds} lang={lang} h={h} next={t.next} prev={t.prev} />,
+    categories: <section key="categories" className="wrap sec"><h2>{t.occasions}</h2><div className="occ">{cats.map(c => { const list = mine(c), img = c.image || list[0]?.colors[0].images[0], own = products.find(p => p.colors[0].images[0] === img && canHold(p)); return list.length > 0 && <a key={c.id} href={h(`/${c.id}`)}><span className="occ-p"><img src={own ? cut(own) : small(img)} className={own ? '' : 'flat'} alt="" loading="lazy" /></span><b>{c[lang]}</b><span>{t.from} {money(Math.min(...list.map(p => p.price)))}</span></a>; })}</div></section>,
     picks: picks.length > 0 && <section key="picks" className="wrap sec"><div className="sec-h"><h2>{t.picks}</h2><a className="more" href={h('/bouquets')}>{t.seeAll} <Fwd size={16} /></a></div><div className="grid">{picks.map(p => <Card key={p.sku} p={p} t={t} />)}</div></section>,
-    studio: real.length > 3 && <section key="studio" className="sec studio"><div className="wrap sec-h"><h2>{t.studio}</h2><p>{t.studioText}</p></div><ul>{real.map(p => <li key={p.sku}><a href={h(productPath(p.slug))}><img {...pic(p.colors[0].images[1], '(max-width: 800px) 64vw, 320px')} alt={lineOf(p)} loading="lazy" /><span>{nameOf(p)}</span></a></li>)}</ul></section>,
-    tones: <section key="tones" className="wrap sec tones"><div><h2>{t.tones}</h2><p>{t.tonesText}</p></div><ul>{tones.map(x => <li key={x.id}><a href={h(`/bouquets?tone=${x.id}`)}><i style={{ background: x.hex }} /><span>{x[lang]}</span><small>{nf(x.n)}</small></a></li>)}</ul></section>,
+    brides: <section key="brides" className="wrap sec brides"><h2>{t.brides}</h2><ul>{['sea', 'tulips', 'night'].map(k => <li key={k}><img src={`/images/brand/bride-${k}.webp`} alt={t.brideAlt} width="640" height="800" loading="lazy" /></li>)}</ul></section>,
+    mirror: <section key="mirror" className="wrap sec"><div className="tryit"><h2>{t.mirTitle}</h2><a className="btn light" href={h('/mirror')}>{t.mirror}</a></div></section>,
+    tones: <section key="tones" className="wrap sec tones"><div><h2>{t.tones}</h2></div><ul>{tones.map(x => <li key={x.id}><a href={h(`/bouquets?tone=${x.id}`)}><i style={{ background: x.hex }} /><span>{x[lang]}</span><small>{nf(x.n)}</small></a></li>)}</ul></section>,
     how: <section key="how" className="how"><div className="wrap"><h2>{t.how}</h2><ol>{t.steps.map(([a, b], i) => <li key={i}><b>{nf(i + 1)}</b><h3>{a}</h3><p>{fill(b, booking, lang)}</p></li>)}</ol>{eg && booking.depositPct < 100 && <p className="eg"><b>{t.example}</b> {t.exampleLine(money(eg.price), money(depositFor(eg.price, booking)), money(eg.price - depositFor(eg.price, booking)))}</p>}</div></section>,
     faq: faq && <section key="faq" className="wrap sec faq"><h2>{t.faq}</h2><div><Questions list={faq.blocks.filter(b => b.type === 'question').slice(0, 5)} ctx={ctx} /></div></section>,
     contact: <section key="contact" className="ask"><div className="wrap"><div><h2>{t.contactTitle}</h2><p>{t.contactText}</p></div><a className="btn light" href={waHref(ctx.wa)} target="_blank" rel="noopener" onClick={() => track('Contact')}><Wa /> {t.wa}</a><a className="btn line" href={telHref(ctx.wa)} onClick={() => track('Contact')}><Phone size={17} /> <bdi>{ctx.wa}</bdi></a></div></section>,
   };
-  return (settings.home || Object.keys(B).map(id => ({ id, on: true }))).filter(b => b.on).flatMap(b => (b.id === 'picks' ? [B.picks, B.studio] : [B[b.id]]));
+  return (settings.home || Object.keys(B).map(id => ({ id, on: true }))).filter(b => b.on).map(b => B[b.id]);
 }
 const Questions = ({ list, ctx }) => list.map(b => <details key={b.id}><summary>{fill(b[ctx.lang] || b.en, ctx.booking, ctx.lang)}</summary><p>{fill(ctx.lang === 'ar' ? b.arText || b.enText : b.enText, ctx.booking, ctx.lang)}</p></details>);
 
@@ -208,14 +218,14 @@ function List({ ctx, cat, query, path }) {
   const { t, lang, products, cats } = ctx;
   const f = { tone: TONES.some(x => x.id === query.tone) ? query.tone : '', style: STYLES.some(x => x.id === query.style) ? query.style : '', sort: t.sorts[query.sort] ? query.sort : 'pick' };
   const url = (over, base = path) => { const q = Object.entries({ ...f, ...over }).filter(([k, v]) => v && !(k === 'sort' && v === 'pick')).map(([k, v]) => `${k}=${v}`).join('&'); return h(base) + (q ? `?${q}` : ''); };
-  const inCat = products.filter(p => !cat || p.category === cat);
+  const inCat = products.filter(p => !cat || p.category === cat || p.also?.includes(cat));
   const list = inCat.filter(p => (!f.tone || p.tones?.includes(f.tone)) && (!f.style || p.style === f.style));
   if (f.sort !== 'pick') list.sort((a, b) => (f.sort === 'low' ? a.price - b.price : b.price - a.price));
   const set = over => { const y = window.scrollY; navigate(url(over), { replace: true }); window.scrollTo({ top: y, behavior: 'instant' }); };
   const c = by(cats, cat), own = c?.desc?.[lang];
   return (
     <div className="wrap list">
-      <div className="list-h"><h1>{c ? c[lang] : t.all}</h1><p>{own || intro(cat, lang, ctx.booking)}</p></div>
+      <div className="list-h"><h1>{c ? c[lang] : t.all}</h1>{own && <p>{own}</p>}</div>
       <nav className="tabs" aria-label={t.occasion}><a href={url({}, '/bouquets')} aria-current={!cat ? 'page' : undefined}>{t.all}</a>{cats.map(x => <a key={x.id} href={url({}, `/${x.id}`)} aria-current={x.id === cat ? 'page' : undefined}>{x[lang]}</a>)}</nav>
       <div className="filters">
         <div className="f-tones" role="group" aria-label={t.tone}>{TONES.filter(x => x.id === f.tone || inCat.some(p => p.tones?.includes(x.id))).map(x => <button key={x.id} aria-pressed={f.tone === x.id} onClick={() => set({ tone: f.tone === x.id ? '' : x.id })}><i style={{ background: x.hex }} />{x[lang]}</button>)}</div>
@@ -249,9 +259,8 @@ function Product({ p, ctx, add }) {
           <DateCheck ctx={ctx} id="pd-day" />
           <label className="fld">{t.note}<textarea rows="2" maxLength="200" value={note} placeholder={t.notePh} onChange={e => setNote(e.target.value)} /></label>
           <button className="btn big" onClick={() => add(p, note.trim())}>{t.reserve}</button>{canHold(p) && <a className="btn big ghost" href={h(`/mirror?b=${p.sku}`)}>{t.holdIt}</a>}
-          <a className="btn ghost big" href={waHref(wa, `${t.askText(nameOf(p), p.sku)}\n${window.location.origin}${h(productPath(p.slug))}`)} target="_blank" rel="noopener" onClick={() => track('Contact')}><Wa /> {t.ask}</a>
+          <a className="btn ghost big" href={waHref(wa, `${t.askText(nameOf(p), p.sku)}\n${SITE}${h(productPath(p.slug))}`)} target="_blank" rel="noopener" onClick={() => track('Contact')}><Wa /> {t.ask}</a>
           <dl className="spec"><div><dt>{t.kind}</dt><dd>{by(STYLES, p.style)?.[lang]}</dd></div><div><dt>{t.tone}</dt><dd>{(p.tones || []).map(x => by(TONES, x)?.[lang]).filter(Boolean).join(lang === 'ar' ? '، ' : ', ')}</dd></div>{p.material && <div><dt>{t.material}</dt><dd>{lang === 'ar' ? p.materialAr || p.material : p.material}</dd></div>}<div><dt>{t.made}</dt><dd>{fill(t.madeText, booking, lang)}</dd></div></dl>
-          <p className="hint">{t.shape}</p>
         </div>
       </div>
       {more.length > 0 && <section className="wrap sec"><h2>{t.more}</h2><div className="grid">{more.map(x => <Card key={x.sku} p={x} />)}</div></section>}
@@ -407,14 +416,21 @@ function Prices({ ctx }) {
   const { t, lang, cats, products } = ctx;
   return <table className="prices"><thead><tr><th>{t.occasion}</th><th>{t.count}</th><th>{t.fromTo}</th></tr></thead><tbody>{cats.map(c => { const l = products.filter(p => p.category === c.id).map(p => p.price); return l.length > 0 && <tr key={c.id}><td><a href={h(`/${c.id}`)}>{c[lang]}</a></td><td>{nf(l.length)}</td><td>{t.rideAbout(money(Math.min(...l)), money(Math.max(...l))).replace(/^About | تقريباً$/, '')}</td></tr>; })}</tbody></table>;
 }
+const ICON = {
+  facebook: 'M14 8.5V6.8c0-.8.5-1 .9-1H17V2.500h-2.900C10.900 2.500 10 4.800 10 6.500v2H7.500V12H10v9.500h4V12h2.800l.4-3.500H14Z', instagram: 'M7.500 2.500h9a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-9a3 3 0 0 0-3-3h-9ZM12 7.200a4.800 4.800 0 1 1 0 9.600 4.800 4.800 0 0 1 0-9.600Zm0 2a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600Zm5.100-3.500a1.200 1.200 0 1 1 0 2.400 1.200 1.200 0 0 1 0-2.400Z',
+  tiktok: 'M16.500 2.500c.3 2.300 1.700 3.900 4 4.100v3.300c-1.500 0-2.900-.4-4-1.200v6.400a6.400 6.400 0 1 1-6.400-6.400c.3 0 .6 0 .9.100v3.500a2.900 2.900 0 1 0 2 2.800V2.500h3.500Z', x: 'M4 3.500h4.800l3.900 5.400 4.700-5.400h2.300l-5.900 6.900 6.500 9.100h-4.800l-4.300-6-5.200 6H3.700l6.400-7.500L4 3.500Z', group: 'M8.500 5a3.200 3.200 0 1 1 0 6.400 3.200 3.200 0 0 1 0-6.400Zm7.500 1.500a2.600 2.600 0 1 1 0 5.200 2.600 2.600 0 0 1 0-5.200ZM2.500 18.500c0-3 2.700-5.400 6-5.400s6 2.400 6 5.400v.5h-12v-.5Zm13.600.5c0-2-.7-3.800-1.900-5.100.6-.2 1.200-.3 1.800-.3 3 0 5.500 2.100 5.500 4.900v.5h-5.400Z' };
+const iconOf = x => (/groups/.test(x.url) ? 'group' : /facebook/.test(x.url) ? 'facebook' : /instagram/.test(x.url) ? 'instagram' : /tiktok/.test(x.url) ? 'tiktok' : /twitter|x\.com/.test(x.url) ? 'x' : '');
+function Social({ site }) {
+  return <div className="soc">{(site?.footer?.social || []).filter(x => x.url).map(x => <a key={x.url} href={x.url} target="_blank" rel="noopener" aria-label={x.name} title={x.name}>{iconOf(x) ? <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d={ICON[iconOf(x)]} /></svg> : x.name}</a>)}</div>;
+}
 function Footer({ ctx, site }) {
   const { t, lang, cats, pages, settings } = ctx, f = site?.footer; if (!f) return null;
   const L = o => o?.[lang] || o?.en || '';
   return (
     <footer className="foot"><div className="wrap foot-in">
-      <div className="foot-a"><Brand ctx={ctx} /><p>{L(f.about)}</p></div>
+      <div className="foot-a"><Brand ctx={ctx} full /><p>{L(f.about)}</p></div>
       {(f.columns || []).map(c => <nav key={c.id} aria-label={L(c.title)}><h2>{L(c.title)}</h2>{c.auto === 'categories' ? [<a key="all" href={h('/bouquets')}>{t.all}</a>, ...cats.map(x => <a key={x.id} href={h(`/${x.id}`)}>{x[lang]}</a>)] : c.auto === 'pages' ? [<a key="tr" href={h('/track')}>{t.track}</a>, ...pages.filter(p => p.footer && !p.guide && p.visible !== false).map(p => <a key={p.id} href={h(p.path)}>{L(p.title)}</a>)] : c.auto === 'guides' ? pages.filter(p => p.footer && p.guide && p.visible !== false).map(p => <a key={p.id} href={h(p.path)}>{L(p.title)}</a>) : (c.links || []).map(l => <a key={l.href} href={/^\//.test(l.href) ? h(l.href) : l.href}>{L(l)}</a>)}</nav>)}
-      <div><h2>{L(f.visit?.title)}</h2>{L(f.visit?.address) && <p className="pre-l">{L(f.visit.address)}</p>}{L(f.visit?.hours) && <p>{L(f.visit.hours)}</p>}{settings.ride?.on && settings.ride.points.map(p => <p key={p.id}><b>{pointName(p, lang)}</b><br />{pointPlace(p, lang)}</p>)}{f.visit?.phone && <a href={telHref(f.visit.phone)}>{t.callUs}: <bdi>{f.visit.phone}</bdi></a>}{f.visit?.whatsapp && <a href={waHref(f.visit.whatsapp)} target="_blank" rel="noopener">{t.waShort}: <bdi>{f.visit.whatsapp}</bdi></a>}{f.visit?.email && <a href={`mailto:${f.visit.email}`}>{f.visit.email}</a>}{(f.social || []).filter(x => x.url).map(x => <a key={x.name} href={x.url} target="_blank" rel="noopener">{x.name}</a>)}</div>
+      <div><h2>{L(f.visit?.title)}</h2>{L(f.visit?.address) && <p className="pre-l">{L(f.visit.address)}</p>}{L(f.visit?.hours) && <p>{L(f.visit.hours)}</p>}{settings.ride?.on && settings.ride.points.map(p => <p key={p.id}><b>{pointName(p, lang)}</b><br />{pointPlace(p, lang)}</p>)}{String(f.visit?.phone || '').split(/[\/،,]+/).map(x => x.trim()).filter(Boolean).map(x => <a key={x} href={telHref(x)}>{t.callUs}: <bdi>{x}</bdi></a>)}{f.visit?.whatsapp && <a href={waHref(f.visit.whatsapp)} target="_blank" rel="noopener">{t.waShort}: <bdi>{f.visit.whatsapp}</bdi></a>}{f.visit?.email && <a href={`mailto:${f.visit.email}`}>{f.visit.email}</a>}<Social site={site} /></div>
     </div><p className="wrap foot-z">© {nf(new Date().getFullYear()).replace(/[٬,]/g, '')} {lang === 'ar' ? 'رانا جابر' : f.copyright}{L(f.payments) && <span>{L(f.payments)}</span>}</p></footer>
   );
 }

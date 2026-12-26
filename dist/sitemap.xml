@@ -293,20 +293,6 @@
     <image:image><image:loc>https://rana-store.pages.dev/images/catalog/e-01-real.webp</image:loc></image:image>
   </url>
   <url>
-    <loc>https://rana-store.pages.dev/ar/products/test-f13</loc>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://rana-store.pages.dev/ar/products/test-f13"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://rana-store.pages.dev/products/test-f13"/>
-    <lastmod>2026-12-26</lastmod>
-    <image:image><image:loc>https://rana-store.pages.dev/images/catalog/f-01.webp</image:loc></image:image>
-  </url>
-  <url>
-    <loc>https://rana-store.pages.dev/products/test-f13</loc>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://rana-store.pages.dev/ar/products/test-f13"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://rana-store.pages.dev/products/test-f13"/>
-    <lastmod>2026-12-26</lastmod>
-    <image:image><image:loc>https://rana-store.pages.dev/images/catalog/f-01.webp</image:loc></image:image>
-  </url>
-  <url>
     <loc>https://rana-store.pages.dev/ar/products/lily-rose-white-wrap-e02</loc>
     <xhtml:link rel="alternate" hreflang="ar" href="https://rana-store.pages.dev/ar/products/lily-rose-white-wrap-e02"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://rana-store.pages.dev/products/lily-rose-white-wrap-e02"/>

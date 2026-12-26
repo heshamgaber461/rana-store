@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "start": "vite --host",
-    "build": "vite build && node scripts/prerender.mjs && node scripts/precache.mjs",
+    "build": "vite build && vite build --ssr src/entry-server.jsx --outDir .ssr --logLevel warn && node scripts/prerender.mjs && node scripts/precache.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "serve": "node server/index.js"
   },

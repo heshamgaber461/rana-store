@@ -24,7 +24,7 @@ export function matchBouquets(text, products) {
   const cap = budget(text);
   return products.map((p, i) => {
     const line = norm(`${p.name} ${p.line}`), hitT = tones.filter(x => p.tones?.includes(x)), hitS = signs.filter(x => line.includes(x === 'crystal' ? 'crystal' : x));
-    let n = hitT.length * 4 + hitS.length * 3 + (event && p.category === event ? 4 : 0) + (shapes.includes(p.style) ? 2 : 0) - i / 1000;
+    let n = hitT.length * 4 + hitS.length * 3 + (event && (p.category === event || p.also?.includes(event)) ? 4 : 0) + (shapes.includes(p.style) ? 2 : 0) - i / 1000;
     if (cap) n += p.price <= cap ? 1.5 : -8;
     return { p, n, hitT, hitS, event: event === p.category, cap };
   }).sort((a, b) => b.n - a.n);

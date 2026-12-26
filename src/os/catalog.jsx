@@ -55,6 +55,7 @@ const Bouquet = ({ f, set, off, cats }) => (
       <Field label="Shape"><select className="os-input" disabled={off} value={f.style || 'hand'} onChange={e => set({ style: e.target.value })}>{STYLES.map(x => <option key={x.id} value={x.id}>{x.en}</option>)}</select></Field>
       <Field label="On the website"><select className="os-input" disabled={off} value={f.status} onChange={e => set({ status: e.target.value })}><option value="active">Shown</option><option value="draft">Hidden</option><option value="archived">Archived</option></select></Field>
     </div>
+    <Field label="Also show it in"><div className="os-chips">{cats.filter(c => c.id !== f.category).map(c => { const on = (f.also || []).includes(c.id); return <button key={c.id} type="button" disabled={off} className={on ? 'on' : ''} onClick={() => set({ also: on ? f.also.filter(x => x !== c.id) : [...(f.also || []), c.id] })}>{c.en}</button>; })}</div></Field>
     <Field label="Colours, for the colour filter"><div className="os-chips">{TONES.map(x => { const on = (f.tones || []).includes(x.id); return <button key={x.id} type="button" disabled={off} className={on ? 'on' : ''} onClick={() => set({ tones: on ? f.tones.filter(t => t !== x.id) : [...(f.tones || []), x.id] })}><i style={{ background: x.hex }} />{x.en}</button>; })}</div></Field>
     <Field label="Description in Arabic"><input className="os-input" dir="rtl" data-notr disabled={off} value={f.lineAr || ''} onChange={e => set({ lineAr: e.target.value })} /></Field>
     <Field label="Description in English"><input className="os-input" dir="ltr" data-notr disabled={off} value={f.line || ''} onChange={e => set({ line: e.target.value })} /></Field>
@@ -69,7 +70,7 @@ function ProductDrawer({ sku, notify, onSaved, close }) {
   if (!p || !st) return null;
   const f = edit || p, both = () => { reload(); onSaved(); };
   const save = async () => {
-    try { await api(`/admin/products/${sku}`, { method: 'PUT', body: { name: f.name, nameAr: f.nameAr, price: f.price, line: f.line, lineAr: f.lineAr, flowers: f.line, flowersAr: f.lineAr, status: f.status, category: f.category, style: f.style, tones: f.tones, collection: f.collection, base: p.updatedAt || null } }); notify('Product saved'); setEdit(null); both(); }
+    try { await api(`/admin/products/${sku}`, { method: 'PUT', body: { name: f.name, nameAr: f.nameAr, price: f.price, line: f.line, lineAr: f.lineAr, flowers: f.line, flowersAr: f.lineAr, status: f.status, category: f.category, also: (f.also || []).filter(x => x !== f.category), style: f.style, tones: f.tones, collection: f.collection, base: p.updatedAt || null } }); notify('Product saved'); setEdit(null); both(); }
     catch (e) { notify(e.message, 'err'); }
   };
   return (

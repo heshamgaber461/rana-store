@@ -1,6 +1,7 @@
 import { LOCATIONS, ROLES, ROLE_ACCESS, FULL_ROLES, HOME_BLOCKS } from './model.js';
 import { mountMirror } from './mirror.js';
 import { mountRide } from './ride.js';
+import { publicCatalog } from './public.js';
 import { hashPassword, checkPassword, publicUser, randomHex, tokenHash, passwordProblem, tooMany, clearLimit, newRecovery, checkRecovery, newMailCode, plainCode } from './auth.js';
 import { sendMail, isEmail } from './mail.js';
 import { createCheckout, verifyProcessed, verifyResponse, PAYMOB_DEFAULTS } from './paymob.js';
@@ -8,7 +9,7 @@ import { ensureAccounting, invoiceOrder, creditNote, billFromPO, stockDifference
 import { mountAccounting } from './accounting-routes.js';
 import { mountBouquets, bookingInfo } from './bouquets.js';
 import { assignBarcodes } from './barcode.js';
-import { mountTill, ensureTill, openShiftOf, FIRST_ACCOUNTS } from './till.js';
+import { mountTill, ensureTill, openShiftOf } from './till.js';
 
 export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists = () => false, environment = 'local', openMail, ai, after = fn => fn() }) {
   const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -130,20 +131,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
 
   app.get('/api/catalog', wrap(async (_req, res) => {
     const db = await getDb();
-    const sellable = p => p.status === 'active' && p.colors.length && db.variants.some(v => v.productSku === p.sku);
-    const products = db.products.filter(sellable).sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999)).map(p => {
-      const variants = all(db.variants, 'productSku', p.sku).map(v => ({
-        sku: v.sku, color: v.color, size: v.size,
-        available: available(db, v.sku),
-      }));
-      const sold = db.orders.filter(o => DONE.includes(o.status)).reduce((a, o) => a + o.lines.filter(l => l.productSku === p.sku).length, 0);
-      const { cost, recipe, updatedBy, ...pub } = p; // costs and recipes stay in the OS
-      return { ...pub, variants, popularity: sold };
-    });
-    const { promos, feedExclude, accounting, till, booking, tax, ...publicSettings } = db.settings; // promo codes and the books stay private
-    // Accounts the client sends the deposit to: only the ones with a number, and only what she needs.
-    const payTo = (till?.accounts || FIRST_ACCOUNTS).filter(a => a.active !== false && a.number && ['instapay', 'wallet'].includes(a.method)).map(a => ({ method: a.method, name: a.name, nameAr: a.nameAr || a.name, number: a.number }));
-    res.json({ products, settings: { ...publicSettings, payTo, hasPromos: (promos || []).some(x => x.active !== false) }, booking: bookingInfo(db), locations: LOCATIONS });
+    res.json({ ...publicCatalog(db, bookingInfo(db), { available: sku => available(db, sku), sold: p => db.orders.filter(o => DONE.includes(o.status)).reduce((a, o) => a + o.lines.filter(l => l.productSku === p.sku).length, 0) }), locations: LOCATIONS });
   }));
 
   // Product feed for Meta and TikTok catalog ads: one row per colour and size, refreshed on every request.
@@ -800,7 +788,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
     if ('base' in req.body && (req.body.base || null) !== (p.updatedAt || null)) return res.status(409).json({ error: `${p.updatedBy || 'Someone'} changed this product a moment ago. Close it and open it again to see their changes.` });
     const price = 'price' in req.body ? Number(req.body.price) : p.price;
     if (!Number.isFinite(price) || price < 0 || price > 1e6) return res.status(400).json({ error: 'Check the price.' });
-    const allowed = ['name', 'nameAr', 'price', 'line', 'lineAr', 'spec', 'material', 'fit', 'status', 'collection', 'isNew', 'category', 'style', 'tones', 'flowers', 'flowersAr'];
+    const allowed = ['name', 'nameAr', 'price', 'line', 'lineAr', 'spec', 'material', 'fit', 'status', 'collection', 'isNew', 'category', 'also', 'style', 'tones', 'flowers', 'flowersAr'];
     const changes = [];
     for (const k of allowed) if (k in req.body && JSON.stringify(req.body[k]) !== JSON.stringify(p[k])) { changes.push(`${k}: ${p[k]} → ${req.body[k]}`); p[k] = k === 'price' ? Number(req.body[k]) : req.body[k]; }
     if ('cost' in req.body) { p.cost = Number(req.body.cost); for (const v of all(db.variants, 'productSku', p.sku)) v.cost = Number(req.body.cost); }

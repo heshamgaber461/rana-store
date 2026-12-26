@@ -1,4 +1,8 @@
 /en /  301
 /en/* /:splat 301
 /erp.html /#/os 302
-/admin /#/os 302
+/admin /shell 200
+/checkout /shell 200
+/ar/checkout /shell 200
+/order/* /shell 200
+/ar/order/* /shell 200

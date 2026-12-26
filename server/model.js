@@ -37,27 +37,26 @@ export const FIRST_ADMIN = {
 };
 
 const I = sku => `/images/catalog/${sku.toLowerCase()}.webp`;
-// Pictures of the opening section: the first is the large one.
-export const DEFAULT_BANNER = [{
-  id: 'opening', image: I('W-03'), images: [I('W-03'), I('K-08'), I('E-10'), I('F-08'), I('W-07'), I('E-01')],
-  title: 'Show us your dress. We find your bouquet.', titleAr: 'ورينا فستانك، نلاقيلك بوكيهك',
-  text: 'Write a few words or add a photo. We show you 3 bouquets that look good with your dress. Then open your camera and see them in your hands.',
-  textAr: 'اكتبي كلمتين أو حطي صورة. هنوريكي ٣ بوكيهات يليقوا على فستانك، وافتحي الكاميرا وشوفيهم في إيدك.',
-  cta: 'See the bouquets', ctaAr: 'شوفي البوكيهات', href: '/bouquets',
-}];
+// The wide opening pictures.
+export const DEFAULT_BANNER = [
+  { id: 'wedding', image: '/images/brand/slide-wedding.webp', images: [], title: 'For your wedding', titleAr: 'ليوم فرحك', text: '', textAr: '', cta: 'See the bouquets', ctaAr: 'شوفي البوكيهات', href: '/wedding' },
+  { id: 'engagement', image: '/images/brand/slide-engagement.webp', images: [], title: 'For your engagement', titleAr: 'لخطوبتك', text: '', textAr: '', cta: 'See the bouquets', ctaAr: 'شوفي البوكيهات', href: '/engagement' },
+  { id: 'fatiha', image: '/images/brand/slide-fatiha.webp', images: [], title: 'For your Fatiha', titleAr: 'لقراية فاتحتك', text: '', textAr: '', cta: 'See the bouquets', ctaAr: 'شوفي البوكيهات', href: '/fatiha' },
+];
 
 export const DEFAULT_CATEGORIES = [
   { id: 'wedding', en: 'Wedding', ar: 'الفرح', visible: true, image: I('W-01') },
-  { id: 'engagement', en: 'Engagement', ar: 'الخطوبة', visible: true, image: I('E-05') },
+  { id: 'engagement', en: 'Engagement', ar: 'الخطوبة', visible: true, image: I('E-10') },
   { id: 'fatiha', en: 'Fatiha', ar: 'قراية الفاتحة', visible: true, image: I('F-04') },
   { id: 'katb-ketab', en: 'Katb Ketab', ar: 'كتب الكتاب', visible: true, image: I('K-08') },
 ];
 
 // Homepage blocks in the order they show. Each can be hidden.
 export const HOME_BLOCKS = {
-  banner: 'Find my bouquet', categories: 'Shop by occasion', picks: 'Picked bouquets', tones: 'Shop by colour', how: 'How booking works', faq: 'Questions', contact: 'WhatsApp band',
+  brides: 'Our brides', mirror: 'Find my bouquet',
+  banner: 'Opening slider', categories: 'Shop by occasion', picks: 'Picked bouquets', tones: 'Shop by colour', how: 'How booking works', faq: 'Questions', contact: 'WhatsApp band',
 };
-export const DEFAULT_HOME = Object.keys(HOME_BLOCKS).map(id => ({ id, on: true }));
+export const DEFAULT_HOME = [['banner', 1], ['categories', 1], ['picks', 1], ['brides', 1], ['mirror', 1], ['tones', 1], ['how', 0], ['faq', 0], ['contact', 0]].map(([id, on]) => ({ id, on: !!on }));
 
 // Every governorate. The fee starts empty: until the owner types it, the website says
 // the delivery fee is confirmed on WhatsApp, and the order waits for it.
@@ -76,6 +75,27 @@ function newWording(db) {
   const walk = o => { for (const k of Object.keys(o || {})) { const v = o[k]; if (typeof v === 'string') { if (Object.hasOwn(wording.text, v)) o[k] = wording.text[v]; } else if (v && typeof v === 'object') walk(v); } };
   walk(db.settings.site); walk(db.settings.pages);
   for (const p of db.products || []) for (const [k, [was, now]] of Object.entries(wording.products[p.sku] || {})) if (p[k] === was) p[k] = now;
+}
+// Occasions as Rana sorts them in her own albums: wrapped bouquets are for the Fatiha in every
+// colour, hand-tied colours are for engagements, white hand-tied ones for Katb Ketab and weddings.
+export const HER_ORDER = {
+  fatiha: ['E-01', 'E-02', 'E-03', 'E-04', 'E-05', 'E-07', 'E-08', 'E-11', 'E-12', 'K-03', 'K-04', 'K-11', 'W-08'], engagement: ['F-03', 'K-02'],
+};
+export const ALSO_WEDDING = ['K-01', 'K-05', 'K-06', 'K-07', 'K-08', 'K-09', 'K-10', 'K-12'];
+export const SOCIAL = [
+  { name: 'Facebook', url: 'https://www.facebook.com/rrana.gaber' }, { name: 'Facebook group', url: 'https://www.facebook.com/groups/1598520600401171/' }, { name: 'Instagram', url: 'https://www.instagram.com/rana.gaber.wedding.accessories/' }, { name: 'TikTok', url: 'https://www.tiktok.com/@ranagaberr' }, { name: 'X', url: 'https://x.com/rana_gaber1990' },
+];
+export function sortProducts(products) {
+  for (const p of products || []) {
+    for (const [cat, list] of Object.entries(HER_ORDER)) if (list.includes(p.sku)) p.category = cat;
+    if (ALSO_WEDDING.includes(p.sku) && p.category === 'katb-ketab') p.also = ['wedding'];
+  }
+}
+function herOrder(db) {
+  const s = db.settings; sortProducts(db.products);
+  s.home = DEFAULT_HOME.map(x => ({ ...x }));
+  const c = s.categories?.find(x => x.id === 'engagement'); if (c?.image?.includes('/e-05')) c.image = I('E-10');
+  if (s.site?.footer) { const have = s.site.footer.social || []; s.site.footer.social = [...SOCIAL, ...have.filter(x => x.url && !SOCIAL.some(y => new URL(y.url).pathname.replace(/\/$/, '') === (() => { try { return new URL(x.url).pathname.replace(/\/$/, ''); } catch { return ''; } })()))].slice(0, 8); }
 }
 // The full price is paid with InstaPay at booking, and the client pays the driver.
 function payFirst(db) {
@@ -98,10 +118,11 @@ export function migrate(db, media = []) {
   if (db.meta.wording < 3) { if (db.settings) payFirst(db); db.meta.wording = 3; changed = true; }
   // Three days are enough to make a bouquet.
   if (db.meta.wording < 4) { if (db.settings?.booking?.leadDays === 7) db.settings.booking.leadDays = 3; db.meta.wording = 4; changed = true; }
+  if (db.meta.wording < 5) { if (db.settings) herOrder(db); db.meta.wording = 5; changed = true; }
   if (!Array.isArray(db.users) || !db.users.length) { db.users = [{ ...FIRST_ADMIN }]; changed = true; }
   if (!db.sessions || typeof db.sessions !== 'object') { db.sessions = {}; changed = true; }
   if (!Array.isArray(db.media) || !db.media.length) { db.media = JSON.parse(JSON.stringify(media)); changed = true; }
-  if (!Array.isArray(db.settings.banner) || ['A bouquet that stays as it was on the day', 'Tell the mirror about your day', 'Show us the dress. We find the bouquet.'].includes(db.settings.banner[0]?.title)) { db.settings.banner = JSON.parse(JSON.stringify(DEFAULT_BANNER)); changed = true; }
+  if (!Array.isArray(db.settings.banner) || !db.settings.banner.length || ['A bouquet that stays as it was on the day', 'Tell the mirror about your day', 'Show us the dress. We find the bouquet.', 'Show us your dress. We find your bouquet.'].includes(db.settings.banner[0]?.title)) { db.settings.banner = JSON.parse(JSON.stringify(DEFAULT_BANNER)); changed = true; }
     for (const u of db.users) if (!ROLES[u.role]) { u.role = 'staff'; changed = true; }
   if (!Array.isArray(db.settings.categories)) { db.settings.categories = DEFAULT_CATEGORIES.map(c => ({ ...c })); changed = true; }
   if (!Array.isArray(db.settings.home)) { db.settings.home = DEFAULT_HOME.map(x => ({ ...x })); changed = true; }

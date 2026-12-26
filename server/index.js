@@ -136,7 +136,7 @@ app.get(/.*/, async (req, res) => {
   // Product pages added after the last build, checkout and order pages
   const known = /^\/(ar\/)?(products\/[^/]+|checkout|order\/[^/]+|shop|[a-z0-9-]+)$/.test(clean);
   res.status(known ? 200 : 404);
-  sendFile(req, res, path.join(dist, 'index.html'), 'no-cache');
+  sendFile(req, res, path.join(dist, 'shell.html'), 'no-cache');
 });
 
 app.use((err, _req, res, _next) => {
