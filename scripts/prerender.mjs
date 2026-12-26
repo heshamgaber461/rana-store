@@ -38,7 +38,7 @@ function body(m, data, lang) {
   const tx = b => fill(lang === 'ar' ? b.ar || b.en : b.en, data.booking, lang);
   const more = pg ? pg.blocks.map(b => b.type === 'heading' || b.type === 'question' ? `<h2>${esc(tx(b))}</h2>${b.type === 'question' ? `<p>${esc(fill(lang === 'ar' ? b.arText || b.enText : b.enText, data.booking, lang))}</p>` : ''}` : b.type === 'text' ? `<p>${esc(tx(b))}</p>` : '').join('') : '';
   const help = (data.settings.pages || []).filter(p => p.visible !== false).map(p => `<a href="${withLang(lang, p.path)}">${esc(p.title[lang])}</a>`).join(' · ');
-  return `<div class="pre" style="max-width:1100px;margin:auto;padding:24px;font-family:Alexandria,sans-serif;opacity:0"><header><a href="${withLang(lang, '/')}">${lang === 'ar' ? 'رانا جابر' : 'Rana Gaber'}</a> <nav>${nav}</nav></header><main><h1>${esc(m.h1 || m.title)}</h1>${m.description ? `<p>${esc(m.description)}</p>` : ''}${items ? `<ul>${items}</ul>` : ''}${more}</main><footer>${help}</footer></div>`;
+  return `<div class="pre" style="max-width:1100px;margin:auto;padding:24px;font-family:Instrument,sans-serif;opacity:0"><header><a href="${withLang(lang, '/')}">${lang === 'ar' ? 'رانا جابر' : 'Rana Gaber'}</a> <nav>${nav}</nav></header><main><h1>${esc(m.h1 || m.title)}</h1>${m.description ? `<p>${esc(m.description)}</p>` : ''}${items ? `<ul>${items}</ul>` : ''}${more}</main><footer>${help}</footer></div>`;
 }
 
 function head(m) {

@@ -87,7 +87,7 @@ async function handle(request, env) {
     const app = createApp();
     mountRoutes(app, {
       getDb: () => store.getDb(), resetDb: () => store.resetDb(), save: () => store.save(), saveAsset,
-      assetExists: () => false, environment: 'cloudflare', openMail: openCloudflare, after: fn => { later.push(fn); },
+      assetExists: () => false, environment: 'cloudflare', openMail: openCloudflare, ai: env.AI, after: fn => { later.push(fn); },
     });
     const req = new Request(request.url, { method: request.method, headers: request.headers, body });
     const res = await app.handle(req);

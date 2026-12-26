@@ -1,4 +1,5 @@
 import { LOCATIONS, ROLES, ROLE_ACCESS, FULL_ROLES, HOME_BLOCKS } from './model.js';
+import { mountMirror } from './mirror.js';
 import { hashPassword, checkPassword, publicUser, randomHex, tokenHash, passwordProblem, tooMany, clearLimit, newRecovery, checkRecovery, newMailCode, plainCode } from './auth.js';
 import { sendMail, isEmail } from './mail.js';
 import { createCheckout, verifyProcessed, verifyResponse, PAYMOB_DEFAULTS } from './paymob.js';
@@ -8,7 +9,7 @@ import { mountBouquets, bookingInfo } from './bouquets.js';
 import { assignBarcodes } from './barcode.js';
 import { mountTill, ensureTill, openShiftOf } from './till.js';
 
-export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists = () => false, environment = 'local', openMail, after = fn => fn() }) {
+export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists = () => false, environment = 'local', openMail, ai, after = fn => fn() }) {
   const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
   const OPEN = ['new', 'confirmed', 'making', 'packed', 'out_for_delivery'];
   const DONE = ['completed'];
@@ -243,7 +244,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
     const ok = secret && (await verifyResponse(req.query, secret));
     const order = orderForTxn(db, req.query.merchant_order_id);
     if (ok && order) { applyTxn(db, req, order, req.query); await save(); }
-    const lang = req.query.lang === 'en' ? '/en' : '';
+    const lang = req.query.lang === 'ar' ? '/ar' : '';
     if (res.redirect) return res.redirect(`${lang}/order/${order?.id || 'unknown'}?paid=${ok && order?.paymentStatus === 'paid' ? 1 : 0}${order?.key ? `&k=${order.key}` : ''}`);
     res.json({ id: order?.id, paid: order?.paymentStatus === 'paid' });
   }));
@@ -304,6 +305,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
     return true;
   };
   mountTill(app, { wrap, getDb, save, audit: (...x) => audit(...x), move: (...x) => move(...x), row: (...x) => row(...x), nextId: (...x) => nextId(...x), clip, ownerOnly });
+  mountMirror(app, { wrap, getDb, tooMany, ipOf, ai });
   mountBouquets(app, { wrap, getDb, save, after, clip, egMobile, tooMany, ipOf, promoFor, zoneFee, randomHex, startCard, by, assignBarcodes, ownerOnly, audit: (...a) => audit(...a), move: (...a) => move(...a), row: (...a) => row(...a), nextId: (...a) => nextId(...a), alertNewOrder, metaPurchase });
   mountAccounting(app, { wrap, getDb, save, audit: (...a) => audit(...a), ownerOnly: booksOnly });
 

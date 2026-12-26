@@ -51,7 +51,7 @@ app.use((req, res, next) => {
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.set('X-Frame-Options', 'DENY');
   res.set('Content-Security-Policy', req.secure ? `${CSP}; upgrade-insecure-requests` : CSP);
-  res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  res.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
   res.set('Cross-Origin-Opener-Policy', 'same-origin');
   if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   if (req.path.startsWith('/api/')) { res.set('Cache-Control', 'no-store'); res.set('X-Robots-Tag', 'noindex'); }
@@ -111,6 +111,7 @@ const saveAsset = async (rel, base64) => {
 
 // Small bodies for the shop, larger only for signed-in photo and logo uploads.
 app.use('/api/admin', express.json({ limit: '4mb' }));
+app.use('/api/mirror', express.json({ limit: '500kb' }));
 app.use('/api', express.json({ limit: '64kb' }));
 mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists: rel => existsSync(path.join(root, 'public', rel)), environment: 'server', openMail: openNode });
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));

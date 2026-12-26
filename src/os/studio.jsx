@@ -121,7 +121,7 @@ function OrderDrawer({ o, notify, reload, close }) {
     [w('اطلبي الديبوزيت', 'Ask for the deposit')]: need > 0 && w(`أهلاً ${first}، أوردرك ${o.id} اتسجل ليوم ${day(o.eventDate, { weekday: 'long', day: 'numeric', month: 'long' })}. الديبوزيت ${money(need)} عشان نحجز المعاد ونبدأ الشغل.${accounts.filter(a => a.number).map(a => `\n${a.nameAr || a.name}: ${a.number}`).join('')}`, `Hello ${first}, your order ${o.id} is in for ${day(o.eventDate)}. The deposit is ${money(need)}.`),
     [w('أكدي الحجز', 'Confirm booking')]: o.status === 'confirmed' && w(`أهلاً ${first}، الديبوزيت وصل ومعادك ${day(o.eventDate, { weekday: 'long', day: 'numeric', month: 'long' })} اتحجز. الباقي ${money(rest)} عند الاستلام.`, `Hello ${first}, we have the deposit and your date is reserved. ${money(rest)} is left on receipt.`),
     [w('البوكيه جاهز', 'It is ready')]: o.status === 'packed' && w(`أهلاً ${first}، بوكيهك جاهز.${rest ? ` الباقي ${money(rest)}.` : ''}`, `Hello ${first}, your bouquet is ready.${rest ? ` ${money(rest)} is left.` : ''}`),
-    [w('ابعتي لينك المتابعة', 'Send the tracking link')]: o.key && w(`أهلاً ${first}، تقدري تتابعي أوردرك من هنا:\n${window.location.origin}/order/${o.id}?k=${o.key}`, `Hello ${first}, follow your order here:\n${window.location.origin}/en/order/${o.id}?k=${o.key}`),
+    [w('ابعتي لينك المتابعة', 'Send the tracking link')]: o.key && w(`أهلاً ${first}، تقدري تتابعي أوردرك من هنا:\n${window.location.origin}/ar/order/${o.id}?k=${o.key}`, `Hello ${first}, follow your order here:\n${window.location.origin}/order/${o.id}?k=${o.key}`),
   };
   return (
     <Drawer wide title={o.id} sub={`${at(o.createdAt)} · ${two(SRC, o.source)}${o.campaign ? ` · ${o.campaign}` : ''}`} onClose={close} actions={o.booking && !shut ? <>

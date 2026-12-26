@@ -6,13 +6,13 @@ import { fill } from './content.js';
 export const SITE = 'https://rana-store.pages.dev';
 const NAME = { ar: 'رانا جابر، بتاعت الورد', en: 'Rana Gaber' };
 
-// Arabic is the main language at "/", English lives under "/en".
-export const withLang = (lang, path) => (lang === 'en' ? (path === '/' ? '/en' : `/en${path}`) : path);
+// English is the main language at "/", Arabic lives under "/ar".
+export const withLang = (lang, path) => (lang === 'ar' ? (path === '/' ? '/ar' : `/ar${path}`) : path);
 export const productPath = slug => `/products/${slug}`;
 export function splitUrl(url) {
   const [p, qs = ''] = url.split('?');
-  let path = p || '/', lang = 'ar';
-  if (path === '/en' || path.startsWith('/en/')) { lang = 'en'; path = path.slice(3) || '/'; }
+  let path = p || '/', lang = 'en';
+  if (path === '/ar' || path.startsWith('/ar/')) { lang = 'ar'; path = path.slice(3) || '/'; }
   if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
   return { lang, path, query: Object.fromEntries(new URLSearchParams(qs)) };
 }
@@ -24,6 +24,7 @@ export function resolve(path, cats = CATEGORIES, pages = []) {
   if (a === 'bouquets' && !b) return { page: 'list', cat: '' };
   if (!b && cats.some(c => c.id === a && c.visible !== false)) return { page: 'list', cat: a };
   if (a === 'products' && b) return { page: 'product', slug: b };
+  if (a === 'mirror' && !b) return { page: 'mirror' };
   if (a === 'checkout') return { page: 'checkout' };
   if (a === 'track') return { page: 'track' };
   if (a === 'order' && b) return { page: 'order', id: b };
@@ -38,6 +39,7 @@ const COPY = {
   engagement: { ar: ['بوكيه خطوبة', 'بوكيهات خطوبة بينك وموف وكحلي ونحاسي، مسكة إيد أو بلفة وفيونكة.'], en: ['Engagement bouquets', 'Engagement bouquets in pink, purple, navy and copper, hand-tied or wrapped with a bow.'] },
   fatiha: { ar: ['بوكيه قراية الفاتحة', 'بوكيهات ورد أحمر لقراية الفاتحة، من اللفة البسيطة للجامبو.'], en: ['Fatiha bouquets', 'Red rose bouquets for the Fatiha reading, from a simple wrap to jumbo.'] },
   'katb-ketab': { ar: ['بوكيه كتب الكتاب', 'بوكيهات كتب كتاب أبيض وأوف وايت، كريستال ولولي ودهبي.'], en: ['Katb Ketab bouquets', 'Katb Ketab bouquets in white and ivory, with crystal, pearl and gold.'] },
+  mirror: { ar: ['مراية رانا: اختاري بوكيهك', 'احكي للمراية عن الفستان والمناسبة، وشوفي البوكيه في إيدك بالكاميرا.'], en: ['The mirror: find your bouquet', 'Tell the mirror about the dress and the day, then hold the bouquet with your camera.'] },
   track: { ar: ['تابعي أوردرك', 'اعرفي أوردرك وصل لفين.'], en: ['Track your order', 'See where your order is.'] },
 };
 export const intro = (cat, lang) => COPY[cat || 'all']?.[lang]?.[1] || '';
@@ -70,10 +72,10 @@ export function seoFor(url, data = {}) {
     const g = s.pages.find(x => x.id === r.id); h1 = g.title[lang] || g.title.en; title = g.seo?.[lang]?.title || `${h1} | ${brand}`;
     const first = g.blocks.find(b => b.type === 'text' || b.type === 'question'); description = f(g.seo?.[lang]?.description || (first ? (lang === 'ar' ? first.arText || first.ar : first.enText || first.en) : '')).slice(0, 180);
     const qs = g.blocks.filter(b => b.type === 'question'); if (qs.length) ld.push({ '@type': 'FAQPage', mainEntity: qs.map(b => ({ '@type': 'Question', name: b[lang] || b.en, acceptedAnswer: { '@type': 'Answer', text: f(lang === 'ar' ? b.arText || b.enText : b.enText) } })) });
-  } else if (r.page === 'track') { h1 = COPY.track[lang][0]; title = `${h1} | ${brand}`; description = COPY.track[lang][1]; } else { robots = 'noindex, nofollow'; title = brand; }
+  } else if (r.page === 'track' || r.page === 'mirror') { h1 = COPY[r.page][lang][0]; title = `${h1} | ${brand}`; description = COPY[r.page][lang][1]; } else { robots = 'noindex, nofollow'; title = brand; }
   const ok = !robots.startsWith('noindex');
   return { page: r.page, path, lang, title, description, h1, list, robots, image, canonical: ok ? SITE + withLang(lang, path) : '', alternates: ok ? { ar: SITE + withLang('ar', path), en: SITE + withLang('en', path), 'x-default': SITE + path } : null, jsonld: ld.length ? { '@context': 'https://schema.org', '@graph': ld } : null };
 }
 export function sitemapPaths(products = [], cats = CATEGORIES, pages = []) {
-  return ['/', '/bouquets', ...cats.filter(c => c.visible !== false).map(c => `/${c.id}`), ...products.map(p => productPath(p.slug)), ...(pages || []).filter(p => p.visible !== false).map(p => p.path), '/track'];
+  return ['/', '/mirror', '/bouquets', ...cats.filter(c => c.visible !== false).map(c => `/${c.id}`), ...products.map(p => productPath(p.slug)), ...(pages || []).filter(p => p.visible !== false).map(p => p.path), '/track'];
 }

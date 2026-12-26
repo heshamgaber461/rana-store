@@ -6,10 +6,11 @@ import { initTracking, track } from '../lib/track.js';
 import { splitUrl, resolve, withLang, cleanHref, seoFor, productPath, intro } from '../lib/seo.js';
 import { T, CATEGORIES, TONES, STYLES, EVENTS, STAGES, SERVER_AR } from '../lib/i18n.js';
 import { navLink, fill } from '../lib/content.js';
+import Mirror, { canHold, cut } from './Mirror.jsx';
 import './store.css';
 
 /* ------------------------------------------------------------------ small things */
-let LANG = 'ar';
+let LANG = 'en';
 const h = path => withLang(LANG, cleanHref(path));
 const go = path => navigate(h(path));
 const nf = n => Number(n).toLocaleString(LANG === 'ar' ? 'ar-EG' : 'en-US');
@@ -38,10 +39,9 @@ function dateState(d, b) {
 const Wa = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.200Zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8s-.4-.1-.6.1-.6.8-.8 1-.3.200-.5.100a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.2-.4.700-1.300.1-.2 0-.3 0-.4l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.300A2.900 2.900 0 0 0 6.800 10c0 1.300.9 2.500 1 2.700s1.800 2.800 4.500 3.900c1.700.7 2.300.8 3.100.6.500 0 1.500-.6 1.700-1.200s.2-1.100.2-1.200-.300-.200-.500-.3Z" /></svg>;
 const Fwd = ({ size = 18 }) => (LANG === 'ar' ? <ArrowLeft size={size} strokeWidth={1.6} /> : <ArrowRight size={size} strokeWidth={1.6} />);
 
-// The pink paper tag that hangs on every bouquet.
-function Tag({ children, className = '', as: As = 'div', ...p }) {
-  return <As className={`tag ${className}`} {...p}><svg className="tag-string" viewBox="0 0 60 90" aria-hidden="true"><path d="M31 88C18 62 12 40 20 0M31 88C42 60 40 36 34 0" /></svg><i className="tag-hole" aria-hidden="true" />{children}</As>;
-}
+// The panel that carries the money and the date.
+const Tag = ({ children, className = '' }) => <div className={`tag ${className}`}>{children}</div>;
+const U = () => ({ h, money, nameOf, lineOf, said });
 
 function useHead(url, data) {
   useEffect(() => {
@@ -116,6 +116,7 @@ export default function Store({ url }) {
   else if (r.page === 'home') page = <Home ctx={ctx} />;
   else if (r.page === 'list') page = <List key={r.cat} ctx={ctx} cat={r.cat} query={query} path={path} />;
   else if (product) page = <Product key={product.sku} p={product} ctx={ctx} add={add} />;
+  else if (r.page === 'mirror') { const b = ctx.products.find(p => p.sku === String(query.b || '').toUpperCase()), s = ctx.settings.banner?.[0] || {}; page = <Mirror key={query.b || 'm'} full ctx={ctx} u={U()} first={canHold(b) ? b : undefined} title={canHold(b) ? nameOf(b) : lang === 'ar' ? s.titleAr : s.title} text={canHold(b) ? lineOf(b) : lang === 'ar' ? s.textAr : s.text} />; }
   else if (r.page === 'checkout') page = <Checkout ctx={ctx} lines={lines} setQty={setQty} done={o => { setBag([]); if (o.checkoutUrl) window.location.href = o.checkoutUrl; else go(`/order/${o.id}?k=${o.key}`); }} />;
   else if (r.page === 'order') page = <Order key={r.id} id={r.id} k={query.k} ctx={ctx} />;
   else if (r.page === 'track') page = <Track ctx={ctx} />;
@@ -129,7 +130,7 @@ export default function Store({ url }) {
       <header className="head"><div className="wrap head-in">
         <button className="ico only-m" aria-label={t.menu} onClick={() => setOpen('menu')}><Menu size={22} strokeWidth={1.5} /></button>
         <Brand ctx={ctx} />
-        <nav className="nav" aria-label={t.menu}>{links.filter(x => x.desktop).map(x => <A key={x.id} x={x} on={x.href === path} />)}</nav>
+        <nav className="nav" aria-label={t.menu}><a href={h('/mirror')} aria-current={path === '/mirror' ? 'page' : undefined}>{t.mirror}</a>{links.filter(x => x.desktop).map(x => <A key={x.id} x={x} on={x.href === path} />)}</nav>
         <div className="head-end">
           <button className="ico" aria-label={t.search} onClick={() => setOpen('search')}><Search size={20} strokeWidth={1.6} /></button>
           <button className="lang" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}>{t.lang}</button>
@@ -138,7 +139,7 @@ export default function Store({ url }) {
       </div></header>
       <main id="main">{page}</main>
       <Footer ctx={ctx} site={site} />
-      {open === 'menu' && <Sheet label={t.menu} className="menu" onClose={() => setOpen('')}><button className="ico x" aria-label={t.close} onClick={() => setOpen('')}><X size={22} /></button>{links.map(x => <A key={x.id} x={x} />)}<button className="lang" onClick={swap}>{t.lang}</button></Sheet>}
+      {open === 'menu' && <Sheet label={t.menu} className="menu" onClose={() => setOpen('')}><button className="ico x" aria-label={t.close} onClick={() => setOpen('')}><X size={22} /></button><a href={h('/mirror')}>{t.mirror}</a>{links.map(x => <A key={x.id} x={x} />)}<button className="lang" onClick={swap}>{t.lang}</button></Sheet>}
       {open === 'search' && <SearchSheet ctx={ctx} close={() => setOpen('')} />}
       {open === 'bag' && <Bag ctx={ctx} lines={lines} setQty={setQty} close={() => setOpen('')} />}
     </div>
@@ -174,21 +175,18 @@ function Home({ ctx }) {
   const s = settings.banner?.[0] || {}, picks = products.filter(p => p.collection === 'pick').slice(0, 8);
   const tones = TONES.map(x => ({ ...x, n: products.filter(p => p.tones?.includes(x.id)).length })).filter(x => x.n);
   const faq = by(ctx.pages, 'faq'), eg = products.find(p => p.sku === 'W-01') || products[0];
-  const pics = [s.image, ...(s.images || []).slice(1)].filter(Boolean).slice(0, 3);
+  const real = ['W-12', 'E-09', 'K-08', 'F-08', 'E-06', 'K-07', 'W-09', 'E-10', 'K-01'].map(x => products.find(p => p.sku === x)).filter(p => p?.colors[0].images[1]);
   const B = {
-    banner: <section key="banner" className="hero"><div className="wrap hero-in">
-      <div className="hero-say"><h1>{L(s, 'title')}</h1><p>{L(s, 'text')}</p></div>
-      <div className="hero-art" aria-hidden="true">{pics.map((src, i) => <img key={src} className={`h${i}`} {...pic(src, i ? '30vw' : '(max-width: 800px) 80vw, 45vw')} alt="" fetchPriority={i ? 'low' : 'high'} />)}</div>
-      <Tag className="hero-tag"><DateCheck ctx={ctx} id="hero-day" /><a className="btn" href={h(s.href || '/bouquets')}>{t.dateGo} <Fwd /></a></Tag>
-    </div></section>,
-    categories: <section key="categories" className="wrap sec"><h2>{t.occasions}</h2><div className="occ">{cats.map(c => { const list = products.filter(p => p.category === c.id), img = c.image || list[0]?.colors[0].images[0]; return list.length > 0 && <a key={c.id} href={h(`/${c.id}`)}><img {...pic(img, '(max-width: 800px) 50vw, 25vw')} alt="" loading="lazy" /><b>{c[lang]}</b><span>{t.bouquets(list.length).replace(String(list.length), nf(list.length))}<br />{t.from} {money(Math.min(...list.map(p => p.price)))}</span></a>; })}</div></section>,
+    banner: <Mirror key="banner" ctx={ctx} u={U()} title={L(s, 'title')} text={L(s, 'text')} idle={(s.images?.length ? s.images : [s.image]).map(x => /([wefk]-\d\d)/i.exec(x || '')?.[1].toUpperCase()).filter(Boolean)} />,
+    categories: <section key="categories" className="wrap sec"><h2>{t.occasions}</h2><div className="occ">{cats.map(c => { const list = products.filter(p => p.category === c.id), img = c.image || list[0]?.colors[0].images[0], own = products.find(p => p.colors[0].images[0] === img && canHold(p)); return list.length > 0 && <a key={c.id} href={h(`/${c.id}`)}><span className="arch"><img src={own ? cut(own) : small(img)} className={own ? '' : 'flat'} alt="" loading="lazy" /></span><b>{c[lang]}</b><span>{t.bouquets(list.length).replace(String(list.length), nf(list.length))}<br />{t.from} {money(Math.min(...list.map(p => p.price)))}</span></a>; })}</div></section>,
     picks: picks.length > 0 && <section key="picks" className="wrap sec"><div className="sec-h"><h2>{t.picks}</h2><a className="more" href={h('/bouquets')}>{t.seeAll} <Fwd size={16} /></a></div><div className="grid">{picks.map(p => <Card key={p.sku} p={p} t={t} />)}</div></section>,
+    studio: real.length > 3 && <section key="studio" className="sec studio"><div className="wrap sec-h"><h2>{t.studio}</h2><p>{t.studioText}</p></div><ul>{real.map(p => <li key={p.sku}><a href={h(productPath(p.slug))}><img {...pic(p.colors[0].images[1], '(max-width: 800px) 64vw, 320px')} alt={lineOf(p)} loading="lazy" /><span>{nameOf(p)}</span></a></li>)}</ul></section>,
     tones: <section key="tones" className="wrap sec tones"><div><h2>{t.tones}</h2><p>{t.tonesText}</p></div><ul>{tones.map(x => <li key={x.id}><a href={h(`/bouquets?tone=${x.id}`)}><i style={{ background: x.hex }} /><span>{x[lang]}</span><small>{nf(x.n)}</small></a></li>)}</ul></section>,
     how: <section key="how" className="how"><div className="wrap"><h2>{t.how}</h2><ol>{t.steps.map(([a, b], i) => <li key={i}><b>{nf(i + 1)}</b><h3>{a}</h3><p>{fill(b, booking, lang)}</p></li>)}</ol>{eg && <p className="eg"><b>{t.example}</b> {t.exampleLine(money(eg.price), money(depositFor(eg.price, booking)), money(eg.price - depositFor(eg.price, booking)))}</p>}</div></section>,
     faq: faq && <section key="faq" className="wrap sec faq"><h2>{t.faq}</h2><div><Questions list={faq.blocks.filter(b => b.type === 'question').slice(0, 5)} ctx={ctx} /></div></section>,
     contact: <section key="contact" className="ask"><div className="wrap"><div><h2>{t.contactTitle}</h2><p>{t.contactText}</p></div><a className="btn light" href={waHref(ctx.wa)} target="_blank" rel="noopener" onClick={() => track('Contact')}><Wa /> {t.wa}</a></div></section>,
   };
-  return (settings.home || Object.keys(B).map(id => ({ id, on: true }))).filter(b => b.on).map(b => B[b.id]);
+  return (settings.home || Object.keys(B).map(id => ({ id, on: true }))).filter(b => b.on).flatMap(b => (b.id === 'picks' ? [B.picks, B.studio] : [B[b.id]]));
 }
 const Questions = ({ list, ctx }) => list.map(b => <details key={b.id}><summary>{fill(b[ctx.lang] || b.en, ctx.booking, ctx.lang)}</summary><p>{fill(ctx.lang === 'ar' ? b.arText || b.enText : b.enText, ctx.booking, ctx.lang)}</p></details>);
 
@@ -247,7 +245,7 @@ function Product({ p, ctx, add }) {
           <Tag className="pd-tag"><p className="pd-price"><b>{money(p.price)}</b><span>{t.code} <bdi>{p.sku}</bdi></span></p><dl><div><dt>{t.depositNow}</dt><dd>{money(dep)}</dd></div><div><dt>{t.restLater}</dt><dd>{money(p.price - dep)}</dd></div></dl></Tag>
           <DateCheck ctx={ctx} id="pd-day" />
           <label className="fld">{t.note}<textarea rows="2" maxLength="200" value={note} placeholder={t.notePh} onChange={e => setNote(e.target.value)} /></label>
-          <button className="btn big" onClick={() => add(p, note.trim())}>{t.reserve}</button>
+          <button className="btn big" onClick={() => add(p, note.trim())}>{t.reserve}</button>{canHold(p) && <a className="btn big ghost" href={h(`/mirror?b=${p.sku}`)}>{t.holdIt}</a>}
           <a className="btn ghost big" href={waHref(wa, `${t.askText(nameOf(p), p.sku)}\n${window.location.origin}${h(productPath(p.slug))}`)} target="_blank" rel="noopener" onClick={() => track('Contact')}><Wa /> {t.ask}</a>
           <dl className="spec"><div><dt>{t.kind}</dt><dd>{by(STYLES, p.style)?.[lang]}</dd></div><div><dt>{t.tone}</dt><dd>{(p.tones || []).map(x => by(TONES, x)?.[lang]).filter(Boolean).join(lang === 'ar' ? '، ' : ', ')}</dd></div>{p.material && <div><dt>{t.material}</dt><dd>{lang === 'ar' ? p.materialAr || p.material : p.material}</dd></div>}<div><dt>{t.made}</dt><dd>{fill(t.madeText, booking, lang)}</dd></div></dl>
           <p className="hint">{t.shape}</p>
