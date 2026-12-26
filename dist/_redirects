@@ -1,3 +1,4 @@
 /ar /  301
 /ar/* /:splat 301
 /erp.html /#/os 302
+/admin /#/os 302

@@ -12,6 +12,8 @@ const RanaOS = lazy(() => import('./os/RanaOS.jsx'));
 // engines can crawl every page. Rana Gaber OS stays under /#/os. The offline demo
 // build keeps hash routes because it runs from a single file.
 const current = () => {
+  // short address for the system
+  if (/^\/admin\/?$/.test(window.location.pathname)) window.history.replaceState(null, '', '/#/os');
   const h = window.location.hash;
   if (h === '#os' || h.startsWith('#/os')) return { os: true, route: h.replace(/^#\/?os/, '') || '/' };
   if (STATIC) return { os: false, route: h.slice(1) || '/' };
