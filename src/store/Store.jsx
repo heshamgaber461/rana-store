@@ -35,6 +35,7 @@ const addDays = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toI
 const daysTo = d => Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${cairoToday()}T12:00:00Z`)) / 864e5);
 const longDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const telHref = num => `tel:+2${String(num || '').replace(/\D/g, '')}`;
+const numbers = v => String(v || '').split(/[\/،,]+/).map(x => x.trim()).filter(Boolean);   // one box may hold several numbers
 const waHref = (num, text = '') => `https://wa.me/${String(num || '').replace(/\D/g, '').replace(/^0/, '20')}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
@@ -432,7 +433,7 @@ function Footer({ ctx, site }) {
     <footer className="foot"><div className="wrap foot-in">
       <div className="foot-a"><Brand ctx={ctx} full /><p>{L(f.about)}</p></div>
       {(f.columns || []).map(c => <nav key={c.id} aria-label={L(c.title)}><h2>{L(c.title)}</h2>{c.auto === 'categories' ? [<a key="all" href={h('/bouquets')}>{t.all}</a>, ...cats.map(x => <a key={x.id} href={h(`/${x.id}`)}>{x[lang]}</a>)] : c.auto === 'pages' ? [<a key="tr" href={h('/track')}>{t.track}</a>, ...pages.filter(p => p.footer && !p.guide && p.visible !== false).map(p => <a key={p.id} href={h(p.path)}>{L(p.title)}</a>)] : c.auto === 'guides' ? pages.filter(p => p.footer && p.guide && p.visible !== false).map(p => <a key={p.id} href={h(p.path)}>{L(p.title)}</a>) : (c.links || []).map(l => <a key={l.href} href={/^\//.test(l.href) ? h(l.href) : l.href}>{L(l)}</a>)}</nav>)}
-      <div><h2>{L(f.visit?.title)}</h2>{L(f.visit?.address) && <p className="pre-l">{L(f.visit.address)}</p>}{L(f.visit?.hours) && <p>{L(f.visit.hours)}</p>}{settings.ride?.on && settings.ride.points.map(p => <p key={p.id}><b>{pointName(p, lang)}</b><br />{pointPlace(p, lang)}</p>)}{String(f.visit?.phone || '').split(/[\/،,]+/).map(x => x.trim()).filter(Boolean).map(x => <a key={x} href={telHref(x)}>{t.callUs}: <bdi>{x}</bdi></a>)}{f.visit?.whatsapp && <a href={waHref(f.visit.whatsapp)} target="_blank" rel="noopener">{t.waShort}: <bdi>{f.visit.whatsapp}</bdi></a>}{f.visit?.email && <a href={`mailto:${f.visit.email}`}>{f.visit.email}</a>}<Social site={site} /></div>
+      <div><h2>{L(f.visit?.title)}</h2>{L(f.visit?.address) && <p className="pre-l">{L(f.visit.address)}</p>}{L(f.visit?.hours) && <p>{L(f.visit.hours)}</p>}{settings.ride?.on && settings.ride.points.map(p => <p key={p.id}><b>{pointName(p, lang)}</b><br />{pointPlace(p, lang)}</p>)}{numbers(f.visit?.phone).map(x => <a key={x} href={telHref(x)}>{t.callUs}: <bdi>{x}</bdi></a>)}{numbers(f.visit?.whatsapp).map(x => <a key={x} href={waHref(x)} target="_blank" rel="noopener">{t.waShort}: <bdi>{x}</bdi></a>)}{f.visit?.email && <a href={`mailto:${f.visit.email}`}>{f.visit.email}</a>}<Social site={site} /></div>
     </div><p className="wrap foot-z">© {nf(new Date().getFullYear()).replace(/[٬,]/g, '')} {lang === 'ar' ? 'رانا جابر' : f.copyright}{L(f.payments) && <span>{L(f.payments)}</span>}</p></footer>
   );
 }

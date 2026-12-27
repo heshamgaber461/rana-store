@@ -113,7 +113,7 @@ function payFirst(db) {
   if (cols && cols.length < 4 && !cols.some(c => c.auto === 'guides')) cols.push(...defaultSite().footer.columns.filter(c => c.auto === 'guides'));
 }
 // Raise this with every change that rewrites saved data.
-export const DATA_SHAPE = 6;
+export const DATA_SHAPE = 7;
 export function migrate(db, media = []) {
   let changed = false;
   if (((db.meta ||= {}).wording || 1) < 2) { if (db.settings) newWording(db); db.meta.wording = 2; changed = true; }
@@ -123,6 +123,8 @@ export function migrate(db, media = []) {
   if (db.meta.wording < 5) { if (db.settings) herOrder(db); db.meta.wording = 5; changed = true; }
   // Her second number, for calls.
   if (db.meta.wording < 6) { const v = db.settings?.site?.footer?.visit; if (v && v.phone === '01110355674') v.phone = '01110355674 / 01094789280'; db.meta.wording = 6; changed = true; }
+  // The same number is on WhatsApp too. InstaPay stays on the first one.
+  if (db.meta.wording < 7) { const v = db.settings?.site?.footer?.visit; if (v && v.whatsapp === '01110355674') v.whatsapp = '01110355674 / 01094789280'; db.meta.wording = 7; changed = true; }
   if (!Array.isArray(db.users) || !db.users.length) { db.users = [{ ...FIRST_ADMIN }]; changed = true; }
   if (!db.sessions || typeof db.sessions !== 'object') { db.sessions = {}; changed = true; }
   if (!Array.isArray(db.media) || !db.media.length) { db.media = JSON.parse(JSON.stringify(media)); changed = true; }

@@ -19,11 +19,9 @@ const dist = path.join(root, 'dist');
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 async function loadData() {
-  const file = path.join(root, 'server', 'data', 'rana-gaber.json');
   const media = JSON.parse(await readFile(path.join(root, 'server', 'seed', 'media.json'), 'utf8'));
-  let db;
-  if (existsSync(file)) db = JSON.parse(await readFile(file, 'utf8'));
-  else db = createDb(JSON.parse(await readFile(path.join(root, 'server', 'seed', 'catalog.json'), 'utf8')), media);
+  // Always the shop's own catalogue. What a local or test server saved never reaches a published page.
+  const db = createDb(JSON.parse(await readFile(path.join(root, 'server', 'seed', 'catalog.json'), 'utf8')), media);
   migrate(db, media);
   return publicCatalog(db, { ...db.settings.booking, closed: [] });
 }
