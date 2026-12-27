@@ -94,7 +94,7 @@ await writeFile(path.join(dist, 'llms.txt'), `# Rana Gaber (رانا جابر، 
 
 > Handmade artificial-flower bouquets for weddings, engagements, Fatiha and Katb Ketab in Egypt. Made to order. Prices from EGP ${priced.min} to EGP ${priced.max}.
 
-- Phone and WhatsApp: ${data.settings.boutique?.phone}
+- Phone and WhatsApp: ${data.settings.site?.footer?.visit?.phone || data.settings.boutique?.phone}
 - Payment: ${fill('{pay}', data.booking, 'en')}, with InstaPay, when booking
 - Book at least ${data.booking.leadDays} days before the day
 - Delivery: Uber or inDrive, the client pays the driver

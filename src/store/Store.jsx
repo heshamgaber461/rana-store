@@ -108,7 +108,7 @@ export default function Store({ url, initial }) {
 
   const ctx = useMemo(() => {
     const products = data?.products || [], s = data?.settings || {};
-    return { t, lang, products, settings: s, booking: withPrices(data?.booking || { depositPct: 100, leadDays: 3, closed: [] }, products), cats: (s.categories || CATEGORIES).filter(c => c.visible !== false), pages: s.pages || [], wa: s.boutique?.whatsapp || s.boutique?.phone || '01110355674' };
+    return { t, lang, products, settings: s, booking: withPrices(data?.booking || { depositPct: 100, leadDays: 3, closed: [] }, products), cats: (s.categories || CATEGORIES).filter(c => c.visible !== false), pages: s.pages || [], tel: s.boutique?.phone || '01110355674', wa: s.boutique?.whatsapp || s.boutique?.phone || '01094789280' };
   }, [data, lang, t]);
   Object.assign(ctx, { day, setDay });
   const lines = bag.map(x => ({ ...x, p: ctx.products.find(p => p.variants[0]?.sku === x.sku) })).filter(x => x.p);
@@ -148,7 +148,7 @@ export default function Store({ url, initial }) {
         <nav className="nav" aria-label={t.menu}><a href={h('/mirror')} aria-current={path === '/mirror' ? 'page' : undefined}>{t.mirror}</a>{links.filter(x => x.desktop).map(x => <A key={x.id} x={x} on={x.href === path} />)}</nav>
         <div className="head-end">
           <button className="ico" aria-label={t.search} onClick={() => setOpen('search')}><Search size={20} strokeWidth={1.6} /></button>
-          <a className="tel" href={telHref(ctx.wa)} aria-label={`${t.callUs} ${ctx.wa}`} onClick={() => track('Contact')}><Phone size={16} strokeWidth={1.6} /><bdi>{ctx.wa}</bdi></a>
+          <a className="tel" href={telHref(ctx.tel)} aria-label={`${t.callUs} ${ctx.tel}`} onClick={() => track('Contact')}><Phone size={16} strokeWidth={1.6} /><bdi>{ctx.tel}</bdi></a>
           <button className={`lang ${lang === 'ar' ? '' : 'ar'}`} onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'} aria-label={t.lang} title={t.lang}>{lang === 'ar' ? 'EN' : 'ع'}</button>
           <button className="bagbtn" aria-label={`${t.bag}: ${count}`} onClick={() => setOpen('bag')}><ShoppingBag size={19} strokeWidth={1.6} /><span>{t.bag}</span><b>{nf(count)}</b></button>
         </div>
