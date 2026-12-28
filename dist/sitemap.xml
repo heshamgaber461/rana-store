@@ -937,6 +937,18 @@
     <lastmod>2026-12-28</lastmod>
   </url>
   <url>
+    <loc>https://rana-store.pages.dev/ar/help/returns</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://rana-store.pages.dev/ar/help/returns"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rana-store.pages.dev/help/returns"/>
+    <lastmod>2026-12-28</lastmod>
+  </url>
+  <url>
+    <loc>https://rana-store.pages.dev/help/returns</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://rana-store.pages.dev/ar/help/returns"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rana-store.pages.dev/help/returns"/>
+    <lastmod>2026-12-28</lastmod>
+  </url>
+  <url>
     <loc>https://rana-store.pages.dev/ar/faq</loc>
     <xhtml:link rel="alternate" hreflang="ar" href="https://rana-store.pages.dev/ar/faq"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://rana-store.pages.dev/faq"/>

@@ -374,6 +374,7 @@ function Checkout({ ctx, lines, setQty, done }) {
         <dl className="sum"><div><dt>{t.subtotal}</dt><dd>{money(sub)}</dd></div>{off > 0 && <div><dt>{t.discount}</dt><dd>−{money(off)}</dd></div>}{car ? f.fulfilment === 'delivery' && <div><dt>{t.rideRow}</dt><dd>{fare ? priceOf(fare, U(), t) : t.rideLater}</dd></div> : <div><dt>{t.delivery}</dt><dd>{f.fulfilment === 'pickup' ? '—' : ship === null ? t.tbd : ship ? money(ship) : t.free}</dd></div>}<div className="hi"><dt>{t.payNow}</dt><dd>{money(dep)}</dd></div>{(dep < sub - off || !car) && <div><dt>{t.rest}</dt><dd>{money(sub - off - dep + (ship || 0))}{ship === null && <small> {t.plusDelivery}</small>}</dd></div>}</dl>
         {err.all && <p className="oops" role="alert">{err.all}</p>}
         <button className="btn big" disabled={busy}>{busy ? t.placing : t.place}</button>
+        {ctx.pages.some(p => p.id === 'returns' && p.visible !== false) && <p className={day && daysTo(day) <= 3 ? 'hint close' : 'hint'}>{day && daysTo(day) <= 3 ? t.backClose : t.backOk} <a href={h('/help/returns')} target="_blank" rel="noopener">{t.backMore}</a></p>}
         <p className="hint">{t.agree} <a href={h('/help/booking')} target="_blank" rel="noopener">{t.terms}</a>.</p>
       </aside>
     </form>

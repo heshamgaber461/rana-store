@@ -113,7 +113,7 @@ function payFirst(db) {
   if (cols && cols.length < 4 && !cols.some(c => c.auto === 'guides')) cols.push(...defaultSite().footer.columns.filter(c => c.auto === 'guides'));
 }
 // Raise this with every change that rewrites saved data.
-export const DATA_SHAPE = 9;
+export const DATA_SHAPE = 10;
 export function migrate(db, media = []) {
   let changed = false;
   if (((db.meta ||= {}).wording || 1) < 2) { if (db.settings) newWording(db); db.meta.wording = 2; changed = true; }
@@ -132,6 +132,16 @@ export function migrate(db, media = []) {
     const now = defaultPages().find(p => p.id === 'privacy').blocks[0], b = db.settings?.pages?.find?.(p => p.id === 'privacy')?.blocks?.find(x => x.id === 'p1');
     if (b?.en?.includes('Our site can use Meta, TikTok and Google tools')) { b.en = now.en; b.ar = now.ar; }
     db.meta.wording = 9; changed = true;
+  }
+  // The rule for cancelling: all the money back until 3 days before the day.
+  if (db.meta.wording < 10) {
+    const pages = db.settings?.pages, fresh = defaultPages();
+    if (Array.isArray(pages) && !pages.some(p => p.id === 'returns' || p.path === '/help/returns')) {
+      pages.splice(pages.findIndex(p => p.id === 'delivery') + 1 || pages.length, 0, fresh.find(p => p.id === 'returns'));
+      const faq = pages.find(p => p.id === 'faq'), q = fresh.find(p => p.id === 'faq').blocks.find(b => b.id === 'q7');
+      if (faq && !faq.blocks.some(b => b.id === 'q7')) faq.blocks.splice(Math.max(0, faq.blocks.findIndex(b => b.id === 'q6')), 0, q);
+    }
+    db.meta.wording = 10; changed = true;
   }
   if (!Array.isArray(db.users) || !db.users.length) { db.users = [{ ...FIRST_ADMIN }]; changed = true; }
   if (!db.sessions || typeof db.sessions !== 'object') { db.sessions = {}; changed = true; }

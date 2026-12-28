@@ -17,6 +17,7 @@
 - [Bouquets in Suez](https://rana-store.pages.dev/suez)
 - [Booking and payment](https://rana-store.pages.dev/help/booking)
 - [Delivery and pickup](https://rana-store.pages.dev/help/delivery)
+- [Cancel and money back](https://rana-store.pages.dev/help/returns)
 - [Questions](https://rana-store.pages.dev/faq)
 - [Privacy](https://rana-store.pages.dev/help/privacy)
 
