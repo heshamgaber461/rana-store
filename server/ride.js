@@ -2,7 +2,7 @@
 // shares her location, and sees about how much the car costs from each pickup point.
 // She pays the driver. The rates are the owner's, in Settings > Booking.
 export const DEFAULT_RIDE = {
-  on: true, base: 20, perKm: 5, min: 50, spread: 45, maxKm: 250,
+  on: true, base: 20, perKm: 5, min: 50, spread: 45, maxKm: 300,
   points: [
     { id: 'cairo', en: 'New Cairo', ar: 'التجمع الخامس', addressEn: 'South 90th Street, El Narges, Fifth Settlement', addressAr: 'التسعين الجنوبي، حي النرجس', lat: 30.0254, lng: 31.4599 },
     { id: 'suez', en: 'Suez', ar: 'السويس', addressEn: 'El Salam 1, University Street', addressAr: 'السلام ١، شارع الجامعة', lat: 30.0064, lng: 32.4901 },
@@ -103,7 +103,9 @@ export function mountRide(app, { wrap, getDb, tooMany, ipOf, get = (...a) => fet
 // What is kept on an order. The price is worked out again here, not taken from the browser.
 export function rideForOrder(ride, r) {
   if (!ride?.on || !r) return undefined;
-  const p = ride.points.find(x => x.id === r.from) || ride.points[0], ok = Number.isFinite(r.lat) && Number.isFinite(r.lng) && EGYPT(r.lat, r.lng);
+  let p = ride.points.find(x => x.id === r.from) || ride.points[0]; const ok = Number.isFinite(r.lat) && Number.isFinite(r.lng) && EGYPT(r.lat, r.lng);
+  // Too far from the place she chose but not from the other one: the other one sends it.
+  if (ok) { const all = rideFrom(ride, r); if (all.find(x => x.id === p.id).far) p = ride.points.find(x => !all.find(y => y.id === x.id).far) || p; }
   return { from: p.id, ...(ok ? { lat: r.lat, lng: r.lng, place: String(r.place || '').replace(/[<>\u0000-\u001f]/g, ' ').slice(0, 160), ...rideFrom(ride, r).find(x => x.id === p.id), id: undefined } : {}) };
 }
 export function cleanRide(old, b) {

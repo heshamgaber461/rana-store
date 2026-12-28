@@ -147,6 +147,7 @@ export function migrate(db, media = []) {
   }
   // Far governorates are off, and the shop no longer says "all over Egypt".
   if (db.meta.wording < 11) {
+    if (db.settings?.ride?.maxKm === 250) db.settings.ride.maxKm = 300;   // the edges of Alexandria are in
     for (const z of db.settings?.deliveryZones || []) if (FAR.includes(z.area)) z.off = true;
     const says = { 'We deliver all over Egypt': 'We deliver to Cairo, Suez, Alexandria and the Delta', 'بنوصّل لكل مصر': 'بنوصّل للقاهرة والسويس وإسكندرية والدلتا' };
     const walk = o => { for (const k of Object.keys(o || {})) { const v = o[k]; if (typeof v === 'string') { for (const [a, b] of Object.entries(says)) if (v.includes(a)) o[k] = v.replace(a, b); } else if (v && typeof v === 'object') walk(v); } };
