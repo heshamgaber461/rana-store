@@ -13,6 +13,7 @@ import { existsSync } from 'node:fs';
 import zlib from 'node:zlib';
 import { mkdir, writeFile, copyFile, readdir, unlink } from 'node:fs/promises';
 import { getDb, resetDb, save } from './db.js';
+import { exists } from '../src/lib/seo.js';
 import { mountRoutes } from './routes.js';
 import { openNode } from './mail-node.js';
 import { oldSiteRedirect } from './redirects.js';
@@ -134,8 +135,8 @@ app.get(/.*/, async (req, res) => {
   }
   if (file.startsWith(dist) && existsSync(file)) return sendFile(req, res, file, 'no-cache');
   // Product pages added after the last build, checkout and order pages
-  const known = /^\/(ar\/)?(products\/[^/]+|checkout|order\/[^/]+|shop|[a-z0-9-]+)$/.test(clean);
-  res.status(known ? 200 : 404);
+  const s = await getDb();
+  res.status(clean === '/admin' || exists(clean, { settings: s.settings, products: s.products }) ? 200 : 404);
   sendFile(req, res, path.join(dist, 'shell.html'), 'no-cache');
 });
 

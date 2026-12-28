@@ -113,7 +113,7 @@ function payFirst(db) {
   if (cols && cols.length < 4 && !cols.some(c => c.auto === 'guides')) cols.push(...defaultSite().footer.columns.filter(c => c.auto === 'guides'));
 }
 // Raise this with every change that rewrites saved data.
-export const DATA_SHAPE = 8;
+export const DATA_SHAPE = 9;
 export function migrate(db, media = []) {
   let changed = false;
   if (((db.meta ||= {}).wording || 1) < 2) { if (db.settings) newWording(db); db.meta.wording = 2; changed = true; }
@@ -127,6 +127,12 @@ export function migrate(db, media = []) {
   if (db.meta.wording < 7) { const v = db.settings?.site?.footer?.visit; if (v && v.whatsapp === '01110355674') v.whatsapp = '01110355674 / 01094789280'; db.meta.wording = 7; changed = true; }
   // The store's WhatsApp buttons open the second number.
   if (db.meta.wording < 8) { const b = db.settings?.boutique; if (b && b.whatsapp === '01110355674') b.whatsapp = '01094789280'; db.meta.wording = 8; changed = true; }
+  // Visits are counted only after a yes, and the privacy page says so.
+  if (db.meta.wording < 9) {
+    const now = defaultPages().find(p => p.id === 'privacy').blocks[0], b = db.settings?.pages?.find?.(p => p.id === 'privacy')?.blocks?.find(x => x.id === 'p1');
+    if (b?.en?.includes('Our site can use Meta, TikTok and Google tools')) { b.en = now.en; b.ar = now.ar; }
+    db.meta.wording = 9; changed = true;
+  }
   if (!Array.isArray(db.users) || !db.users.length) { db.users = [{ ...FIRST_ADMIN }]; changed = true; }
   if (!db.sessions || typeof db.sessions !== 'object') { db.sessions = {}; changed = true; }
   if (!Array.isArray(db.media) || !db.media.length) { db.media = JSON.parse(JSON.stringify(media)); changed = true; }

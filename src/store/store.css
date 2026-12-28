@@ -199,3 +199,7 @@ html[lang=ar] .st h1, html[lang=ar] .st h2 { line-height: 1.1; font-size-adjust:
 .sl .sl-a { background: rgba(255, 255, 255, .88); } .sl .sl-a:hover { background: #fff; } .foot-a p { display: none; }
 @media (max-width: 480px) { .head .brand b { display: none; } .head .brand img { height: 54px; } }
 @media (hover: none) { .card-pic .b { display: none; } }
+
+.ck { position: fixed; z-index: 40; inset-inline-start: 20px; bottom: 20px; width: min(400px, calc(100vw - 40px)); padding: 18px; display: grid; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 12px 40px rgba(23, 23, 23, .14); } .ck p { margin: 0; font-size: 15px; } .ck a { text-decoration: underline; } .ck div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .ck .btn { width: 100%; min-height: 44px; }
+@media (max-width: 480px) { .ck { inset-inline: 10px; bottom: 10px; width: auto; padding: 14px; gap: 10px; } }
+.foot-z button { margin-inline-start: 18px; text-decoration: underline; min-height: 32px; }

@@ -1,5 +1,18 @@
-// Ad and analytics tags. Nothing loads until an ID is saved in Rana Gaber OS > Settings > Tracking.
+// Ad and analytics tags. Nothing loads until an ID is saved in Rana Gaber OS > Settings > Tracking,
+// and the visitor has said yes.
 let ready = false, ids = {}, waiting = [], counted = false;
+const KEY = 'rg.ok';
+export const choice = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
+export const hasTags = (t = {}) => !!(ok.meta(t.metaPixel) || ok.tiktok(t.tiktokPixel) || ok.ga4(t.ga4) || ok.gtm(t.gtm));
+export function choose(yes) {
+  const was = choice();
+  try { localStorage.setItem(KEY, yes ? 'yes' : 'no'); } catch { /* private mode: asked again next time */ }
+  if (yes || was !== 'yes') { if (!yes) waiting = []; return; }
+  // Taking back a yes: the tags' own cookies go, and the page opens again without them.
+  const host = window.location.hostname, homes = ['', `;domain=${host}`, ...host.split('.').map((_, i, a) => `;domain=.${a.slice(i).join('.')}`)];
+  for (const c of document.cookie.split('; ').map(x => x.split('=')[0]).filter(n => /^(_ga|_gid|_gcl|_fb|_tt)/.test(n))) for (const d of homes) document.cookie = `${c}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/${d}`;
+  window.location.reload();
+}
 const ok = {
   meta: v => /^\d{10,20}$/.test(v || ''),
   tiktok: v => /^[A-Z0-9]{10,30}$/i.test(v || ''),
@@ -9,7 +22,7 @@ const ok = {
 const script = src => { const s = document.createElement('script'); s.async = true; s.src = src; document.head.appendChild(s); };
 
 export function initTracking(t = {}) {
-  if (ready || typeof window === 'undefined') return;
+  if (ready || typeof window === 'undefined' || choice() !== 'yes') return;
   ids = { meta: ok.meta(t.metaPixel) && t.metaPixel, tiktok: ok.tiktok(t.tiktokPixel) && t.tiktokPixel, ga4: ok.ga4(t.ga4) && t.ga4, gtm: ok.gtm(t.gtm) && t.gtm };
   if (!ids.meta && !ids.tiktok && !ids.ga4 && !ids.gtm) return;
   ready = true;
@@ -39,7 +52,9 @@ export function initTracking(t = {}) {
     window.gtag('config', ids.ga4, { send_page_view: false, ...page() });
     script(`https://www.googletagmanager.com/gtag/js?id=${ids.ga4}`);
   }
-  for (const [e, d] of waiting.splice(0)) track(e, d);
+  // Only the page she is on now, not the ones before her yes.
+  const all = waiting.splice(0);
+  for (const [e, d] of all.slice(Math.max(0, all.findLastIndex(x => x[0] === 'PageView')))) track(e, d);
 }
 
 // The page address without the order key: an order link carries the client's private key.
@@ -47,7 +62,7 @@ const page = () => { const u = new URL(window.location.href); u.searchParams.del
 
 // One call per event; each tag gets its own names.
 export function track(event, d = {}) {
-  if (!ready) { if (typeof window !== 'undefined' && !/\/order\//.test(window.location.pathname)) waiting = [...waiting, [event, d]].slice(-10); return; }
+  if (!ready) { if (typeof window !== 'undefined' && choice() !== 'no' && !/\/order\//.test(window.location.pathname)) waiting = [...waiting, [event, d]].slice(-10); return; }
   const value = d.value != null ? Number(d.value) : undefined;
   const items = d.items || [];
   try {

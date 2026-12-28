@@ -30,6 +30,11 @@ export function resolve(path, cats = CATEGORIES, pages = []) {
   if (a === 'order' && b) return { page: 'order', id: b };
   return { page: 'notfound' };
 }
+// Is there a page at this address?
+export function exists(url, data) {
+  const s = data?.settings || {}, r = resolve(splitUrl(url).path, s.categories, s.pages);
+  return r.page === 'product' ? (data?.products || []).some(p => p.slug === r.slug) : r.page !== 'notfound';
+}
 export const cleanHref = (href = '/') => String(href).replace(/^#/, '') || '/';
 
 const COPY = {

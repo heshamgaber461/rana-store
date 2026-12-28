@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Search, ShoppingBag, X, Menu, ArrowLeft, ArrowRight, Minus, Plus, Check, Copy, Phone } from 'lucide-react';
 import { api, egp, asset, pic, small } from '../lib/api.js';
 import { navigate } from '../lib/nav.js';
-import { initTracking, track } from '../lib/track.js';
+import { initTracking, track, choice, choose, hasTags } from '../lib/track.js';
 import { SITE, splitUrl, resolve, withLang, cleanHref, seoFor, productPath, intro } from '../lib/seo.js';
 import { T, CATEGORIES, TONES, STYLES, EVENTS, STAGES, SERVER_AR } from '../lib/i18n.js';
 import { navLink, fill, withPrices } from '../lib/content.js';
@@ -62,8 +62,9 @@ function useHead(url, data) {
     const m = seoFor(url, data), hd = document.head;
     document.title = m.title;
     const meta = (a, k, v) => { let el = hd.querySelector(`meta[${a}="${k}"]`); if (!v) { el?.remove(); return; } if (!el) { el = document.createElement('meta'); el.setAttribute(a, k); hd.appendChild(el); } el.setAttribute('content', v); };
-    meta('name', 'description', m.description); meta('name', 'robots', m.robots); meta('property', 'og:title', m.title); meta('property', 'og:description', m.description); meta('property', 'og:image', m.image);
+    meta('name', 'description', m.description); meta('name', 'robots', m.robots); meta('property', 'og:title', m.title); meta('property', 'og:description', m.description); meta('property', 'og:image', m.image); meta('property', 'og:url', m.canonical);
     hd.querySelectorAll('link[rel=canonical], link[rel=alternate][hreflang], script[data-seo]').forEach(el => el.remove());
+    for (const [hl, href] of Object.entries(m.alternates || {})) { const l = document.createElement('link'); l.rel = 'alternate'; l.hreflang = hl; l.href = href; hd.appendChild(l); }
     if (m.canonical) { const l = document.createElement('link'); l.rel = 'canonical'; l.href = m.canonical; hd.appendChild(l); }
     if (m.jsonld) { const s = document.createElement('script'); s.type = 'application/ld+json'; s.dataset.seo = '1'; s.textContent = JSON.stringify(m.jsonld); hd.appendChild(s); }
   }, [url, data]);
@@ -102,7 +103,11 @@ export default function Store({ url, initial }) {
   useHead(url, data);
   // The order page never loads ad or analytics tags: its address holds the client's private key.
   const priv = path.startsWith('/order/');
-  useEffect(() => { if (data?.settings?.tracking && !priv) initTracking(data.settings.tracking); }, [data, priv]);
+  // '?' until the browser is read, so the ready-made page and the first screen are the same.
+  const [agreed, setAgreed] = useState('?');
+  useEffect(() => { setAgreed(choice()); }, []);
+  const tags = !!data && hasTags(data.settings?.tracking), answer = yes => { choose(yes); setAgreed(yes ? 'yes' : 'no'); };
+  useEffect(() => { if (data?.settings?.tracking && !priv) initTracking(data.settings.tracking); }, [data, priv, agreed]);
   const seen = useRef('');
   useEffect(() => { if (data && !priv && seen.current !== path) { seen.current = path; setTimeout(() => track('PageView'), 0); } }, [path, data]);
 
@@ -154,7 +159,8 @@ export default function Store({ url, initial }) {
         </div>
       </div></header>
       <main id="main">{page}</main>
-      <Footer ctx={ctx} site={site} />
+      <Footer ctx={ctx} site={site} cookies={tags && !priv ? () => setAgreed('') : null} />
+      {tags && !priv && agreed === '' && <section className="ck" aria-label={t.ckName}><p>{t.ckText} <a href={h('/help/privacy')}>{t.ckMore}</a></p><div><button className="btn ghost" onClick={() => answer(false)}>{t.ckNo}</button><button className="btn" onClick={() => answer(true)}>{t.ckYes}</button></div></section>}
       {open === 'menu' && <Sheet label={t.menu} className="menu" onClose={() => setOpen('')}><button className="ico x" aria-label={t.close} onClick={() => setOpen('')}><X size={22} /></button><a href={h('/mirror')}>{t.mirror}</a>{links.map(x => <A key={x.id} x={x} />)}<Social site={site} /></Sheet>}
       {open === 'search' && <SearchSheet ctx={ctx} close={() => setOpen('')} />}
       {open === 'bag' && <Bag ctx={ctx} lines={lines} setQty={setQty} close={() => setOpen('')} />}
@@ -193,7 +199,7 @@ function Home({ ctx }) {
   const faq = by(ctx.pages, 'faq'), eg = products.find(p => p.sku === 'W-01') || products[0];
   const B = {
     banner: settings.banner?.length > 0 && <Slider key="banner" slides={settings.banner} seconds={settings.bannerSeconds} lang={lang} h={h} next={t.next} prev={t.prev} />,
-    categories: <section key="categories" className="wrap sec"><h2>{t.occasions}</h2><div className="occ">{cats.map(c => { const list = mine(c), img = c.image || list[0]?.colors[0].images[0], own = products.find(p => p.colors[0].images[0] === img && canHold(p)); return list.length > 0 && <a key={c.id} href={h(`/${c.id}`)}><span className="occ-p"><img src={own ? cut(own) : small(img)} className={own ? '' : 'flat'} alt="" loading="lazy" /></span><b>{c[lang]}</b><span>{t.from} {money(Math.min(...list.map(p => p.price)))}</span></a>; })}</div></section>,
+    categories: <section key="categories" className="wrap sec"><h2>{t.occasions}</h2><div className="occ">{cats.map(c => { const list = mine(c), img = c.image || list[0]?.colors[0].images[0], own = products.find(p => p.colors[0].images[0] === img && canHold(p)); return list.length > 0 && <a key={c.id} href={h(`/${c.id}`)}><span className="occ-p"><img src={own ? cut(own) : small(img)} className={own ? '' : 'flat'} alt={own ? lineOf(own) : ''} loading="lazy" /></span><b>{c[lang]}</b><span>{t.from} {money(Math.min(...list.map(p => p.price)))}</span></a>; })}</div></section>,
     picks: picks.length > 0 && <section key="picks" className="wrap sec"><div className="sec-h"><h2>{t.picks}</h2><a className="more" href={h('/bouquets')}>{t.seeAll} <Fwd size={16} /></a></div><div className="grid">{picks.map(p => <Card key={p.sku} p={p} t={t} />)}</div></section>,
     brides: <section key="brides" className="wrap sec brides"><h2>{t.brides}</h2><ul>{['sea', 'tulips', 'night'].map(k => <li key={k}><img src={`/images/brand/bride-${k}.webp`} alt={t.brideAlt} width="640" height="800" loading="lazy" /></li>)}</ul></section>,
     mirror: <section key="mirror" className="wrap sec"><div className="tryit"><h2>{t.mirTitle}</h2><a className="btn light" href={h('/mirror')}>{t.mirror}</a></div></section>,
@@ -328,7 +334,7 @@ function Checkout({ ctx, lines, setQty, done }) {
     let utm = {}; try { utm = JSON.parse(sessionStorage.getItem('rg.utm') || '{}'); } catch { /* none */ }
     const ck = n => document.cookie.match(new RegExp(`(?:^|; )${n}=([^;]*)`))?.[1];
     try {
-      const o = await api('/orders', { method: 'POST', body: { ref: ref.current, lines: lines.map(x => ({ sku: x.sku, qty: x.qty, note: x.note })), customer: { name, phone, area: f.fulfilment === 'delivery' ? area : '', address: f.fulfilment === 'delivery' ? address : '', email: f.email }, fulfilment: f.fulfilment, eventDate: day, eventType: f.eventType, cardText: f.cardText, note: f.note, payment: pay, ...(car ? { ride: { from: from.id, ...(f.fulfilment === 'delivery' && ride.r ? { lat: ride.r.lat, lng: ride.r.lng, place: ride.r.place } : {}) } } : {}), promo: promo?.code, source: utm.source || 'website', campaign: utm.campaign, browser: { fbp: ck('_fbp'), fbc: ck('_fbc') } } });
+      const o = await api('/orders', { method: 'POST', body: { ref: ref.current, lines: lines.map(x => ({ sku: x.sku, qty: x.qty, note: x.note })), customer: { name, phone, area: f.fulfilment === 'delivery' ? area : '', address: f.fulfilment === 'delivery' ? address : '', email: f.email }, fulfilment: f.fulfilment, eventDate: day, eventType: f.eventType, cardText: f.cardText, note: f.note, payment: pay, ...(car ? { ride: { from: from.id, ...(f.fulfilment === 'delivery' && ride.r ? { lat: ride.r.lat, lng: ride.r.lng, place: ride.r.place } : {}) } } : {}), promo: promo?.code, source: utm.source || 'website', campaign: utm.campaign, browser: { fbp: ck('_fbp'), fbc: ck('_fbc'), yes: choice() === 'yes' } } });
       track('Purchase', { value: o.total, eventId: o.id, items: lines.map(x => ({ id: x.sku, qty: x.qty, price: x.p.price, name: x.p.name })) });
       done(o);
     } catch (x) { setBusy(false); const k = x.data?.field; setErr({ [k && k !== 'promo' ? k : 'all']: said(x.message) }); }
@@ -426,7 +432,7 @@ const iconOf = x => (/groups/.test(x.url) ? 'group' : /facebook/.test(x.url) ? '
 function Social({ site }) {
   return <div className="soc">{(site?.footer?.social || []).filter(x => x.url).map(x => <a key={x.url} href={x.url} target="_blank" rel="noopener" aria-label={x.name} title={x.name}>{iconOf(x) ? <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d={ICON[iconOf(x)]} /></svg> : x.name}</a>)}</div>;
 }
-function Footer({ ctx, site }) {
+function Footer({ ctx, site, cookies }) {
   const { t, lang, cats, pages, settings } = ctx, f = site?.footer; if (!f) return null;
   const L = o => o?.[lang] || o?.en || '';
   return (
@@ -434,6 +440,6 @@ function Footer({ ctx, site }) {
       <div className="foot-a"><Brand ctx={ctx} full /><p>{L(f.about)}</p></div>
       {(f.columns || []).map(c => <nav key={c.id} aria-label={L(c.title)}><h2>{L(c.title)}</h2>{c.auto === 'categories' ? [<a key="all" href={h('/bouquets')}>{t.all}</a>, ...cats.map(x => <a key={x.id} href={h(`/${x.id}`)}>{x[lang]}</a>)] : c.auto === 'pages' ? [<a key="tr" href={h('/track')}>{t.track}</a>, ...pages.filter(p => p.footer && !p.guide && p.visible !== false).map(p => <a key={p.id} href={h(p.path)}>{L(p.title)}</a>)] : c.auto === 'guides' ? pages.filter(p => p.footer && p.guide && p.visible !== false).map(p => <a key={p.id} href={h(p.path)}>{L(p.title)}</a>) : (c.links || []).map(l => <a key={l.href} href={/^\//.test(l.href) ? h(l.href) : l.href}>{L(l)}</a>)}</nav>)}
       <div><h2>{L(f.visit?.title)}</h2>{L(f.visit?.address) && <p className="pre-l">{L(f.visit.address)}</p>}{L(f.visit?.hours) && <p>{L(f.visit.hours)}</p>}{settings.ride?.on && settings.ride.points.map(p => <p key={p.id}><b>{pointName(p, lang)}</b><br />{pointPlace(p, lang)}</p>)}{numbers(f.visit?.phone).map(x => <a key={x} href={telHref(x)}>{t.callUs}: <bdi>{x}</bdi></a>)}{numbers(f.visit?.whatsapp).map(x => <a key={x} href={waHref(x)} target="_blank" rel="noopener">{t.waShort}: <bdi>{x}</bdi></a>)}{f.visit?.email && <a href={`mailto:${f.visit.email}`}>{f.visit.email}</a>}<Social site={site} /></div>
-    </div><p className="wrap foot-z">© {nf(new Date().getFullYear()).replace(/[٬,]/g, '')} {lang === 'ar' ? 'رانا جابر' : f.copyright}{L(f.payments) && <span>{L(f.payments)}</span>}</p></footer>
+    </div><p className="wrap foot-z">© {nf(new Date().getFullYear()).replace(/[٬,]/g, '')} {lang === 'ar' ? 'رانا جابر' : f.copyright}{L(f.payments) && <span>{L(f.payments)}</span>}{cookies && <button onClick={cookies}>{t.ckName}</button>}</p></footer>
   );
 }

@@ -5,18 +5,17 @@
 //
 //   npm run build        (vite build, then this script)
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { seoFor, sitemapPaths, withLang, productPath, SITE } from '../src/lib/seo.js';
 import { fill, withPrices } from '../src/lib/content.js';
+import { head } from '../src/lib/head.js';
 import { createDb, migrate } from '../server/model.js';
 import { publicCatalog } from '../server/public.js';
 import { render } from '../.ssr/entry-server.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 async function loadData() {
   const media = JSON.parse(await readFile(path.join(root, 'server', 'seed', 'media.json'), 'utf8'));
@@ -25,32 +24,16 @@ async function loadData() {
   migrate(db, media);
   return publicCatalog(db, { ...db.settings.booking, closed: [] });
 }
-function head(m) {
-  const tags = [
-    `<title>${esc(m.title)}</title>`,
-    m.description && `<meta name="description" content="${esc(m.description)}">`,
-    `<meta name="robots" content="${m.robots}">`,
-    m.canonical && `<link rel="canonical" href="${m.canonical}">`,
-    ...(m.alternates ? Object.entries(m.alternates).map(([hl, href]) => `<link rel="alternate" hreflang="${hl}" href="${href}">`) : []),
-    `<meta property="og:title" content="${esc(m.title)}">`,
-    m.description && `<meta property="og:description" content="${esc(m.description)}">`,
-    `<meta property="og:type" content="${m.page === 'product' ? 'product' : 'website'}">`,
-    `<meta property="og:image" content="${esc(m.image)}">`,
-    `<meta property="og:locale" content="${m.lang === 'ar' ? 'ar_EG' : 'en_EG'}">`,
-    m.canonical && `<meta property="og:url" content="${m.canonical}">`,
-    m.jsonld && `<script type="application/ld+json" data-seo="1">${JSON.stringify(m.jsonld).replace(/</g, '\\u003c')}</script>`,
-  ].filter(Boolean);
-  return tags.join('\n    ');
-}
-
 const data = await loadData(); const priced = withPrices(data.booking, data.products);
 const inline = `<script type="application/json" id="cat">${JSON.stringify({ ...data, built: Date.now() }).replace(/</g, '\\u003c')}</script>`;
 const template = await readFile(path.join(dist, 'index.html'), 'utf8');
 const paths = sitemapPaths(data.products, data.settings.categories, data.settings.pages);
 // The first slide starts loading before the styles and the script.
 const first = b => /^\/images\/brand\/slide-/.test(b.image) ? `<link rel="preload" as="image" href="${b.image.replace('.webp', '.m.webp')}" media="(max-width: 700px)" fetchpriority="high"><link rel="preload" as="image" imagesrcset="${b.image.replace('.webp', '.w1080.webp')} 1080w, ${b.image} 1800w" imagesizes="100vw" media="(min-width: 700.1px)" fetchpriority="high">` : '';
-// The plain page behind the booking, the order and the system.
-await writeFile(path.join(dist, 'shell.html'), template.replace(/<title>[\s\S]*?<\/title>/, '<title>Rana Gaber</title>\n    <meta name="robots" content="noindex">').replace('</body>', () => `${inline}</body>`));
+// The plain page behind the booking, the order and the system. The same page is the answer to a wrong address.
+for (const f of ['shell.html', '404.html']) await writeFile(path.join(dist, f), template.replace(/<title>[\s\S]*?<\/title>/, '<title>Rana Gaber</title>\n    <meta name="robots" content="noindex">').replace('</body>', () => `${inline}</body>`));
+// The dress page is loaded on demand; ask for it once so it is ready to be written.
+render('/mirror', data); await new Promise(r => setTimeout(r, 500));
 let n = 0;
 for (const lang of ['ar', 'en']) {
   for (const p of paths) {
@@ -88,6 +71,13 @@ Disallow: /api/
 
 Sitemap: ${SITE}/sitemap.xml
 `);
+// The function in functions/[[path]].js answers only for bouquet pages and addresses that have no file.
+// Everything else is served as a plain file, without running any code.
+const files = paths.filter(p => !p.startsWith('/products/')).flatMap(p => ['en', 'ar'].map(l => withLang(l, p)));
+const still = ['/assets/*', '/images/*', '/fonts/*', '/icons/*', '/wasm/*', '/favicon.svg', '/sw.js', '/precache.json', '/os.webmanifest', '/robots.txt', '/sitemap.xml', '/llms.txt', '/shell', '/admin', '/checkout', '/ar/checkout', '/order/*', '/ar/order/*', '/en', '/en/*', '/erp.html'];
+const exclude = [...new Set([...still, ...files])];
+if (exclude.length > 98) throw new Error('Too many addresses in _routes.json');
+await writeFile(path.join(dist, '_routes.json'), JSON.stringify({ version: 1, include: ['/*'], exclude }));
 // A short plain summary some AI tools read. Google does not use it.
 const pts = data.settings.ride?.points || [], line = p => `- [${p.name}](${SITE}${productPath(p.slug)}): ${p.line}. EGP ${p.price}`;
 await writeFile(path.join(dist, 'llms.txt'), `# Rana Gaber (رانا جابر، بتاعت الورد)

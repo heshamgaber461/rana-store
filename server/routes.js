@@ -48,7 +48,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
   const sha = async v => [...new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(v).trim().toLowerCase())))].map(b => b.toString(16).padStart(2, '0')).join('');
   async function metaPurchase(db, req, order, browser = {}) {
     const pixel = db.settings.tracking?.metaPixel, token = db.secrets?.meta?.capiToken;
-    if (!pixel || !token) return;
+    if (!pixel || !token || browser.yes !== true) return;   // only for a client who agreed
     const phone = String(order.phone || '').replace(/^0/, '20');
     const user = { ph: [await sha(phone)], country: [await sha('eg')], external_id: [await sha(order.customerId)], client_ip_address: ipOf(req), client_user_agent: String(req.get('user-agent') || '').slice(0, 400) };
     if (order.email) user.em = [await sha(order.email)];
