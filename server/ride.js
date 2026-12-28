@@ -9,6 +9,17 @@ export const DEFAULT_RIDE = {
   ],
 };
 const EGYPT = (lat, lng) => lat > 21.5 && lat < 32 && lng > 24.5 && lng < 37.2;
+// Places the driver does not go to. The owner turns each governorate on or off; the map is cut roughly,
+// and only where all the governorates of that side are off.
+const SIDES = [
+  [['North Sinai', 'South Sinai'], (lat, lng) => lng > 32.62],
+  [['Matrouh'], (lat, lng) => lng < 29.35],
+  [['Beni Suef', 'Minya', 'Asyut', 'Sohag', 'Qena', 'Luxor', 'Aswan', 'Red Sea', 'New Valley'], (lat, lng) => lat < 29.2 && !(lng < 30.95 && lat > 29.05)],
+];
+export function noGo(zones, to) {
+  const off = a => !!(zones || []).find(z => z.area === a)?.off;
+  return Number.isFinite(to?.lat) && Number.isFinite(to?.lng) && SIDES.some(([areas, inside]) => areas.every(off) && inside(to.lat, to.lng));
+}
 const digits = s => String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const rad = d => d * Math.PI / 180;
 export function km(a, b) {
@@ -75,7 +86,7 @@ async function findAddress(text, area, get, site) {
 export function mountRide(app, { wrap, getDb, tooMany, ipOf, get = (...a) => fetch(...a), site = 'https://rana-store.pages.dev' }) {
   app.post('/api/ride', wrap(async (req, res) => {
     const b = req.body || {}, text = String(b.address || '').trim().slice(0, 600), area = String(b.area || '').trim().slice(0, 60);
-    const ride = (await getDb()).settings.ride;
+    const { ride, deliveryZones: zones } = (await getDb()).settings;
     if (!ride?.on) return res.status(404).json({ error: 'Not found' });
     if (tooMany(`ride:${ipOf(req)}`, 25, 10 * 60 * 1000)) return res.status(429).json({ error: 'Too many tries. Please wait a few minutes.' });
     let to = null;
@@ -85,7 +96,7 @@ export function mountRide(app, { wrap, getDb, tooMany, ipOf, get = (...a) => fet
       catch (e) { console.error('ride', String(e?.message || e).slice(0, 120)); return res.status(503).json({ error: 'We cannot open the map now. We will tell you the delivery price on WhatsApp.' }); }
     }
     if (!to) return res.status(404).json({ error: 'We did not find this place. Write the area and the city, or use your location.' });
-    res.json({ lat: Math.round(to.lat * 1e5) / 1e5, lng: Math.round(to.lng * 1e5) / 1e5, place: to.place || '', rough: !!to.rough, from: rideFrom(ride, to) });
+    res.json({ lat: Math.round(to.lat * 1e5) / 1e5, lng: Math.round(to.lng * 1e5) / 1e5, place: to.place || '', rough: !!to.rough, from: noGo(zones, to) ? rideFrom(ride, to).map(x => ({ id: x.id, km: x.km, far: true })) : rideFrom(ride, to) });
   }));
 }
 

@@ -87,7 +87,7 @@ await writeFile(path.join(dist, 'llms.txt'), `# Rana Gaber (رانا جابر، 
 - Phone and WhatsApp: ${data.settings.site?.footer?.visit?.phone || data.settings.boutique?.phone}
 - Payment: ${fill('{pay}', data.booking, 'en')}, with InstaPay, when booking
 - Book at least ${data.booking.leadDays} days before the day
-- Delivery: Uber or inDrive, the client pays the driver
+- Delivery: Uber or inDrive, the client pays the driver. Cairo, Giza, Suez, the Canal cities, Alexandria and the Delta; not Upper Egypt, Sinai, the Red Sea or Matrouh
 ${pts.map(x => `- Pickup: ${x.addressEn}, ${x.en}`).join('\n')}
 
 ## Pages

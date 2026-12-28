@@ -5,7 +5,7 @@
 // bouquet is handed over; the invoice then turns it into a sale.
 // Materials: taken from the store when work starts and held as work in progress (1350),
 // then become the cost of the sale.
-import { rideForOrder, cleanRide } from './ride.js';
+import { rideForOrder, cleanRide, noGo } from './ride.js';
 import { ensureAccounting, invoiceOrder, post, AccountingError } from './accounting.js';
 import { ensureTill, openShiftOf } from './till.js';
 import { FULL_ROLES } from './model.js';
@@ -107,6 +107,11 @@ export function mountBouquets(app, x) {
     if (!Array.isArray(b.lines) || !b.lines.length || b.lines.length > 30) fail('Add at least one bouquet.');
     const fulfilment = b.fulfilment === 'pickup' ? 'pickup' : 'delivery';
     if (fulfilment === 'delivery' && !staff && (!customer.area || customer.address.length < 5)) fail('Please add your city and address.', 400, { field: 'address' });
+    if (fulfilment === 'delivery' && !staff) {
+      if ((db.settings.deliveryZones || []).find(z => z.area === customer.area)?.off) fail('We do not deliver there. You can take the bouquet from New Cairo or Suez.', 400, { field: 'area' });
+      const at = rideForOrder(db.settings.ride, b.ride);
+      if (at?.far || noGo(db.settings.deliveryZones, at)) fail('We do not deliver there. You can take the bouquet from New Cairo or Suez.', 400, { field: 'address' });
+    }
     const eventDate = clip(b.eventDate, 10);
     if (!isDay(eventDate)) fail('Please choose the date.', 400, { field: 'eventDate' });
     const left = daysUntil(eventDate), info = bookingInfo(db);

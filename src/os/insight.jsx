@@ -206,8 +206,15 @@ function CapiToken({ on, notify, reload }) {
 function ZonesPanel({ s, notify, reload }) {
   const [z, setZ] = useState(null);
   const list = z || s.deliveryZones || [], open = list.filter(x => x.fee === null || x.fee === '').length;
-  const save = async () => { try { await api('/admin/settings', { method: 'PUT', body: { deliveryZones: list } }); notify('Delivery fees saved. Checkout uses them now.'); setZ(null); reload(); } catch (e) { notify(e.message, 'err'); } };
-  if (s.ride?.on) return null;   // the client pays the driver, so there is no fee to set
+  const save = async () => { try { await api('/admin/settings', { method: 'PUT', body: { deliveryZones: list } }); notify(s.ride?.on ? 'Saved' : 'Delivery fees saved. Checkout uses them now.'); setZ(null); reload(); } catch (e) { notify(e.message, 'err'); } };
+  // The client pays the driver, so there is no fee to set: only where the driver goes.
+  if (s.ride?.on) return (
+    <section className="os-card">
+      <div className="os-card-head"><h2>Where we deliver</h2>{z && <span className="os-row"><button className="os-btn os-btn-ghost os-btn-sm" onClick={() => setZ(null)}>Discard</button><button className="os-btn os-btn-sm" onClick={save}>Save</button></span>}</div>
+      <p className="os-muted os-small">A governorate that is off can only be booked for pickup.</p>
+      <div className="os-zones on-off">{list.map((x, i) => <label key={x.area} className="os-check"><input type="checkbox" checked={!x.off} onChange={e => setZ(list.map((k, j) => (j === i ? { ...k, off: !e.target.checked } : k)))} /><span data-notr>{x.ar || x.area}</span></label>)}</div>
+    </section>
+  );
   return (
     <section className="os-card">
       <div className="os-card-head"><h2>Delivery fees by governorate</h2>{z && <span className="os-row"><button className="os-btn os-btn-ghost os-btn-sm" onClick={() => setZ(null)}>Discard</button><button className="os-btn os-btn-sm" onClick={save}>Save</button></span>}</div>

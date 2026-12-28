@@ -326,7 +326,7 @@ function Checkout({ ctx, lines, setQty, done }) {
     if (!f.eventType) bad.eventType = t.required;
     if (f.name.trim().length < 2) bad.name = t.required;
     if (!/^(\+?20|0)?1[0125]\d{8}$/.test(f.phone.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s-]/g, ''))) bad.phone = lang === 'ar' ? SERVER_AR['Please enter an Egyptian mobile number, like 010 1234 5678.'] : 'Please enter an Egyptian mobile number, like 010 1234 5678.';
-    if (f.fulfilment === 'delivery') { if (!f.area) bad.area = t.required; if (f.address.trim().length < 5) bad.address = t.required; }
+    if (f.fulfilment === 'delivery') { if (!f.area) bad.area = t.required; else if (zone?.off) bad.area = t.noZoneText; if (ride.r && ride.r.from.every(x => x.far)) bad.address = t.noZoneText; else if (f.address.trim().length < 5) bad.address = t.required; }
     setErr(bad);
     if (Object.keys(bad).length) { setTimeout(() => form.current?.querySelector('[aria-invalid=true]')?.focus(), 0); return; }
     setBusy(true);
@@ -352,7 +352,7 @@ function Checkout({ ctx, lines, setQty, done }) {
         <fieldset><legend>{t.coHow}</legend>
           <div className="pick2">{['delivery', 'pickup'].map(k => <label key={k}><input type="radio" name="how" checked={f.fulfilment === k} onChange={() => set('fulfilment', k)} />{k === 'delivery' ? t.deliver : t.pickup}</label>)}</div>
           {f.fulfilment === 'pickup' ? !car && <p className="hint full">{t.pickupText}</p> : <>
-            <label className="fld">{t.gov}<select {...at('area')} autoComplete="address-level1"><option value="">{t.govPick}</option>{zones.map(z => <option key={z.area} value={z.area}>{lang === 'ar' ? z.ar || z.area : z.area}{!car && z.fee != null && z.fee !== '' ? ` · ${money(z.fee)}` : ''}</option>)}</select>{In({ k: 'area' })}</label>
+            <label className="fld">{t.gov}<select {...at('area')} autoComplete="address-level1"><option value="">{t.govPick}</option>{[...zones].sort((a, b) => !!a.off - !!b.off).map(z => <option key={z.area} value={z.area} disabled={!!z.off}>{lang === 'ar' ? z.ar || z.area : z.area}{z.off ? ` · ${t.noZone}` : ''}{!z.off && !car && z.fee != null && z.fee !== '' ? ` · ${money(z.fee)}` : ''}</option>)}</select>{In({ k: 'area' })}</label>
             <label className="fld full">{car ? t.addressMap : t.address}<input {...at('address')} autoComplete="street-address" placeholder={car ? t.ridePh : undefined} />{In({ k: 'address' })}</label>{car && <div className="full"><b className="q">{t.rideTitle}</b><RideButtons ride={ride} t={t} go={price} /></div>}</>}
           {car && <div className="full from" role="radiogroup" aria-label={f.fulfilment === 'pickup' ? t.whereTake : t.where}><b className="q">{f.fulfilment === 'pickup' ? t.whereTake : t.where}</b>{car.points.map(p => <label key={p.id}><input type="radio" name="from" checked={from.id === p.id} onChange={() => set('from', p.id)} /><span><b>{pointName(p, lang)}</b><small>{pointPlace(p, lang)}</small></span>{f.fulfilment === 'delivery' && ride.r && <em>{priceOf(ride.r.from.find(x => x.id === p.id), U(), t)}</em>}</label>)}</div>}
           {car && (f.fulfilment === 'pickup' ? <p className="hint full">{t.pickupTime}</p> : ride.r ? <RideNote ride={ride} t={t} /> : <p className="hint full">{t.payDriver}</p>)}

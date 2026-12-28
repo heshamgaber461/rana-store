@@ -60,11 +60,13 @@ export const DEFAULT_HOME = [['banner', 1], ['categories', 1], ['picks', 1], ['b
 
 // Every governorate. The fee starts empty: until the owner types it, the website says
 // the delivery fee is confirmed on WhatsApp, and the order waits for it.
+// Too far for the driver: Upper Egypt, Sinai, the Red Sea, Matrouh and the New Valley.
+const FAR = ['Beni Suef', 'Minya', 'Asyut', 'Sohag', 'Qena', 'Luxor', 'Aswan', 'Red Sea', 'South Sinai', 'North Sinai', 'Matrouh', 'New Valley'];
 export const DEFAULT_ZONES = [
   ['Suez', 'السويس'], ['Cairo', 'القاهرة'], ['Giza', 'الجيزة'], ['Alexandria', 'الإسكندرية'], ['Ismailia', 'الإسماعيلية'], ['Port Said', 'بورسعيد'], ['Qalyubia', 'القليوبية'], ['Sharqia', 'الشرقية'], ['Dakahlia', 'الدقهلية'],
   ['Gharbia', 'الغربية'], ['Monufia', 'المنوفية'], ['Beheira', 'البحيرة'], ['Kafr El Sheikh', 'كفر الشيخ'], ['Damietta', 'دمياط'], ['Faiyum', 'الفيوم'], ['Beni Suef', 'بني سويف'], ['Minya', 'المنيا'], ['Asyut', 'أسيوط'],
   ['Sohag', 'سوهاج'], ['Qena', 'قنا'], ['Luxor', 'الأقصر'], ['Aswan', 'أسوان'], ['Red Sea', 'البحر الأحمر'], ['South Sinai', 'جنوب سيناء'], ['North Sinai', 'شمال سيناء'], ['Matrouh', 'مطروح'], ['New Valley', 'الوادي الجديد'],
-].map(([area, ar]) => ({ area, ar, fee: null, days: '' }));
+].map(([area, ar]) => ({ area, ar, fee: null, days: '', ...(FAR.includes(area) ? { off: true } : {}) }));
 
 export const DEFAULT_BOOKING = { depositPct: 100, leadDays: 3, maxPerDay: 0, blocked: [] };
 
@@ -113,7 +115,7 @@ function payFirst(db) {
   if (cols && cols.length < 4 && !cols.some(c => c.auto === 'guides')) cols.push(...defaultSite().footer.columns.filter(c => c.auto === 'guides'));
 }
 // Raise this with every change that rewrites saved data.
-export const DATA_SHAPE = 10;
+export const DATA_SHAPE = 11;
 export function migrate(db, media = []) {
   let changed = false;
   if (((db.meta ||= {}).wording || 1) < 2) { if (db.settings) newWording(db); db.meta.wording = 2; changed = true; }
@@ -142,6 +144,19 @@ export function migrate(db, media = []) {
       if (faq && !faq.blocks.some(b => b.id === 'q7')) faq.blocks.splice(Math.max(0, faq.blocks.findIndex(b => b.id === 'q6')), 0, q);
     }
     db.meta.wording = 10; changed = true;
+  }
+  // Far governorates are off, and the shop no longer says "all over Egypt".
+  if (db.meta.wording < 11) {
+    for (const z of db.settings?.deliveryZones || []) if (FAR.includes(z.area)) z.off = true;
+    const says = { 'We deliver all over Egypt': 'We deliver to Cairo, Suez, Alexandria and the Delta', 'بنوصّل لكل مصر': 'بنوصّل للقاهرة والسويس وإسكندرية والدلتا' };
+    const walk = o => { for (const k of Object.keys(o || {})) { const v = o[k]; if (typeof v === 'string') { for (const [a, b] of Object.entries(says)) if (v.includes(a)) o[k] = v.replace(a, b); } else if (v && typeof v === 'object') walk(v); } };
+    walk(db.settings?.site); walk(db.settings?.pages);
+    const pages = Array.isArray(db.settings?.pages) ? db.settings.pages : [], fresh = defaultPages(), of = (l, p, b) => l.find(x => x.id === p)?.blocks?.find(x => x.id === b);
+    const d2 = of(pages, 'delivery', 'd2'), n2 = of(fresh, 'delivery', 'd2');
+    if (d2?.en === "We send your bouquet with Uber or inDrive. You pay the driver when it comes. The price depends on how far you are. Write your address here and see about how much it is.") { d2.en = n2.en; d2.ar = n2.ar; }
+    const faq = pages.find(p => p.id === 'faq');
+    if (faq && !faq.blocks.some(b => b.id === 'q8')) faq.blocks.splice(faq.blocks.findIndex(b => b.id === 'q4') + 1 || faq.blocks.length, 0, of(fresh, 'faq', 'q8'));
+    db.meta.wording = 11; changed = true;
   }
   if (!Array.isArray(db.users) || !db.users.length) { db.users = [{ ...FIRST_ADMIN }]; changed = true; }
   if (!db.sessions || typeof db.sessions !== 'object') { db.sessions = {}; changed = true; }

@@ -992,3 +992,4 @@ html, body { max-width: 100%; overflow-x: clip; }
 .hp-try { display: flex; flex-wrap: wrap; gap: 8px; } .os .hp-try button { border: 1px solid var(--os-field); border-radius: 99px; padding: 8px 15px; min-height: 40px; }
 .hp-in { position: sticky; bottom: 0; display: flex; gap: 6px; align-items: center; background: #fff; padding: 12px 0; border-top: 1px solid var(--os-line); } .hp-in .os-input { flex: 1; min-width: 0; } .hp-in .on { background: var(--os-act, #bdd3f1); border-radius: 50%; }
 @media (max-width: 700px) { .os .hp-fab { padding: 0; width: 54px; height: 54px; justify-content: center; bottom: 16px; inset-inline-end: 16px; } .hp-fab span { display: none; } }
+.os-zones.on-off { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .os-zones.on-off label { display: flex; justify-content: flex-start; margin: 0; min-height: 36px; font-size: 15px; }

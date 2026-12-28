@@ -1325,7 +1325,7 @@ export function mountRoutes(app, { getDb, resetDb, save, saveAsset, assetExists 
     for (const k of ['lowStock', 'deliveryFee', 'freeDeliveryOver', 'exchangeDays']) if (k in req.body) db.settings[k] = Number(req.body[k]);
     if (req.body.boutique) db.settings.boutique = { ...db.settings.boutique, ...req.body.boutique };
     if (Array.isArray(req.body.deliveryZones)) {
-      db.settings.deliveryZones = req.body.deliveryZones.slice(0, 40).map(z => ({ area: clip(z.area, 60), ar: clip(z.ar, 60) || clip(z.area, 60), fee: z.fee === '' || z.fee == null ? null : Math.max(0, Math.min(5000, Math.round(Number(z.fee) || 0))), days: clip(z.days, 20) })).filter(z => z.area);
+      db.settings.deliveryZones = req.body.deliveryZones.slice(0, 40).map(z => ({ area: clip(z.area, 60), ar: clip(z.ar, 60) || clip(z.area, 60), fee: z.fee === '' || z.fee == null ? null : Math.max(0, Math.min(5000, Math.round(Number(z.fee) || 0))), days: clip(z.days, 20), ...(z.off ? { off: true } : {}) })).filter(z => z.area);
     }
     if (Array.isArray(req.body.promos)) {
       const seen = new Set();
