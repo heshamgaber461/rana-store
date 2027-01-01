@@ -166,7 +166,7 @@ export function Film({ ctx, u }) {
 }
 export function Brides({ ctx }) {
   const x = X[ctx.lang];
-  return <div className="wrap brides-pg"><h1>{x.brides}</h1><p>{x.bridesText}</p><Wall list={BRIDES} x={x} ar={ctx.lang === 'ar'} eager={6} /></div>;
+  return <div className="wrap brides-pg"><h1>{x.brides}</h1><p>{x.bridesText}</p><Wall list={BRIDES} x={x} ar={ctx.lang === 'ar'} eager={8} /></div>;
 }
 // A row of photos for one occasion.
 export function Strip({ ctx, cat, title }) {

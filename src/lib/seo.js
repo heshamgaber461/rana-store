@@ -82,7 +82,7 @@ export function seoFor(url, data = {}) {
     const first = g.blocks.find(b => b.type === 'text' || b.type === 'question'); description = f(g.seo?.[lang]?.description || (first ? (lang === 'ar' ? first.arText || first.ar : first.enText || first.en) : '')).slice(0, 180);
     if (g.guide) ld.push({ '@type': 'BreadcrumbList', itemListElement: [[brand, '/'], [h1, path]].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: SITE + withLang(lang, u) })) });
     const qs = g.blocks.filter(b => b.type === 'question'); if (qs.length) ld.push({ '@type': 'FAQPage', mainEntity: qs.map(b => ({ '@type': 'Question', name: b[lang] || b.en, acceptedAnswer: { '@type': 'Answer', text: f(lang === 'ar' ? b.arText || b.enText : b.enText) } })) });
-  } else if (r.page === 'track' || r.page === 'mirror') { h1 = COPY[r.page][lang][0]; title = `${h1} | ${brand}`; description = COPY[r.page][lang][1]; } else { robots = 'noindex, nofollow'; title = brand; }
+  } else if (['track', 'mirror', 'brides'].includes(r.page)) { if (r.page === 'brides') image = `${SITE}/images/brides/b01.webp`; h1 = COPY[r.page][lang][0]; title = `${h1} | ${brand}`; description = COPY[r.page][lang][1]; } else { robots = 'noindex, nofollow'; title = brand; }
   const ok = !robots.startsWith('noindex');
   return { page: r.page, path, lang, title, description, h1, list, robots, image, canonical: ok ? SITE + withLang(lang, path) : '', alternates: ok && LANGS.length > 1 ? { ar: SITE + withLang('ar', path), en: SITE + withLang('en', path), 'x-default': SITE + path } : null, jsonld: ld.length ? { '@context': 'https://schema.org', '@graph': ld } : null };
 }
