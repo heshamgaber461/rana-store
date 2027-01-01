@@ -7,7 +7,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { seoFor, sitemapPaths, withLang, productPath, SITE } from '../src/lib/seo.js';
+import { LANGS, seoFor, sitemapPaths, withLang, productPath, SITE } from '../src/lib/seo.js';
 import { fill, withPrices } from '../src/lib/content.js';
 import { head } from '../src/lib/head.js';
 import { createDb, migrate } from '../server/model.js';
@@ -35,7 +35,7 @@ for (const f of ['shell.html', '404.html']) await writeFile(path.join(dist, f), 
 // The dress page is loaded on demand; ask for it once so it is ready to be written.
 render('/mirror', data); await new Promise(r => setTimeout(r, 500));
 let n = 0;
-for (const lang of ['ar', 'en']) {
+for (const lang of LANGS) {
   for (const p of paths) {
     const url = withLang(lang, p);
     const m = seoFor(url, data);
@@ -53,10 +53,10 @@ for (const lang of ['ar', 'en']) {
 }
 
 const today = new Date().toISOString().slice(0, 10);
-const urls = paths.flatMap(p => ['ar', 'en'].map(l => `  <url>
-    <loc>${SITE}${withLang(l, p)}</loc>
+const urls = paths.flatMap(p => LANGS.map(l => `  <url>
+    <loc>${SITE}${withLang(l, p)}</loc>${LANGS.length > 1 ? `
     <xhtml:link rel="alternate" hreflang="ar" href="${SITE}${withLang('ar', p)}"/>
-    <xhtml:link rel="alternate" hreflang="en" href="${SITE}${withLang('en', p)}"/>
+    <xhtml:link rel="alternate" hreflang="en" href="${SITE}${withLang('en', p)}"/>` : ''}
     <lastmod>${today}</lastmod>${(data.products.find(x => productPath(x.slug) === p)?.colors[0].images || []).map(i => `\n    <image:image><image:loc>${SITE}${encodeURI(i)}</image:loc></image:image>`).join('')}
   </url>`)).join('\n');
 await writeFile(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
@@ -74,8 +74,8 @@ Sitemap: ${SITE}/sitemap.xml
 `);
 // The function in functions/[[path]].js answers only for bouquet pages and addresses that have no file.
 // Everything else is served as a plain file, without running any code.
-const files = paths.filter(p => !p.startsWith('/products/')).flatMap(p => ['en', 'ar'].map(l => withLang(l, p)));
-const still = ['/assets/*', '/images/*', '/fonts/*', '/icons/*', '/wasm/*', '/favicon.svg', '/sw.js', '/precache.json', '/os.webmanifest', '/robots.txt', '/sitemap.xml', '/llms.txt', '/shell', '/admin', '/checkout', '/ar/checkout', '/order/*', '/ar/order/*', '/en', '/en/*', '/erp.html'];
+const files = paths.filter(p => !p.startsWith('/products/')).flatMap(p => LANGS.map(l => withLang(l, p)));
+const still = ['/assets/*', '/images/*', '/fonts/*', '/icons/*', '/wasm/*', '/favicon.svg', '/sw.js', '/precache.json', '/os.webmanifest', '/robots.txt', '/sitemap.xml', '/llms.txt', '/shell', '/admin', '/checkout', '/ar', '/ar/*', '/order/*', '/en', '/en/*', '/erp.html'];
 const exclude = [...new Set([...still, ...files])];
 if (exclude.length > 98) throw new Error('Too many addresses in _routes.json');
 await writeFile(path.join(dist, '_routes.json'), JSON.stringify({ version: 1, include: ['/*'], exclude }));

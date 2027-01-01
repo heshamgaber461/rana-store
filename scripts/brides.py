@@ -1,0 +1,21 @@
+# Bride photos from Rana's own page, and the wide banners made from them.
+import json, sys
+from PIL import Image
+src, out = sys.argv[1], 'public/images/'
+# photo, what it shows, where it also appears
+W, E, F, K = 'wedding', 'engagement', 'fatiha', 'katb-ketab'
+L = [(132, 'Bride in a lace veil with a white bouquet', W), (161, 'Bride and groom with a white star bouquet', W), (140, 'Bride with two red bouquets', K), (43, 'Bride and groom on the grass by the palms', W), (162, 'Bride with a white bouquet and a pearl necklace', W), (197, 'Couple with a pink lily bouquet', E), (153, 'Couple with a white calla bouquet', K), (46, 'Bride by the sea with a white flower bouquet', W), (128, 'Bride and groom dancing', W), (169, 'Bride with a very large red rose bouquet', F), (104, 'Bride looking at her white bouquet', W), (174, 'Bride and groom with a white bouquet', W), (37, 'Couple praying with a pink bouquet', F), (117, 'Bride on the beach with a dark red bouquet', W), (184, 'Bride and groom with one big white rose', W), (24, 'Two hands, two rings and a white rose bouquet', K), (187, 'Bride with a white tulip bouquet', W), (177, 'Couple with a white and gold bouquet', E), (168, 'Bride and groom with dark red roses', W), (149, 'Bride with a white calla bouquet', W), (133, 'Couple with a large white rose bouquet', E), (87, 'Bride and groom close together', W), (57, 'Couple with a tall pink bouquet', E), (164, 'Bride with a white bouquet, in black and white', W), (71, 'Couple with a pink bouquet', E), (16, 'Bride in a beaded dress with a white bouquet', W), (195, 'Bride with a large pink lily bouquet', E), (62, 'Bride and groom on a terrace', W), (148, 'Couple with a bouquet of roses', F), (172, 'Bride with a pearl calla bouquet', W), (53, 'Couple on the stairs with a white bouquet', K), (69, 'Bride and groom at night', W), (171, 'Couple with a very large red rose bouquet', F), (152, 'Bride in a lace dress', K), (135, 'Couple with a white bouquet', E), (165, 'Bride with a round white bouquet', W), (25, 'A hand with a ring on a white and gold bouquet', K), (110, 'Groom, bride and a white tulip bouquet', W), (51, 'Couple with a red lily bouquet', E), (106, 'Bride and groom laughing', W), (81, 'Couple with a large red bouquet', F), (78, 'Bride in a beaded white dress', W), (175, 'Bride and groom in the spotlight', W), (79, 'White tulips against a wedding dress', W), (192, 'Couple with a large red rose bouquet', F), (143, 'Bride walking with a white bouquet', W), (75, 'Bride in the car with a round white bouquet', K), (84, 'Bride and groom in the garden', W), (77, 'Large pink and white bouquet', F), (139, 'Bride with a white bouquet by the sea', W), (49, 'White roses in a white wrap', F), (186, 'Groom with a pink lily bouquet', E), (178, 'Couple putting on the rings', E), (63, 'Bride and groom under white lanterns', W)]
+rows = []
+for n, (k, alt, cat) in enumerate(L, 1):
+    m = Image.open(f'{src}/{k}.jpg').convert('RGB')
+    if k == 63: w, h = m.size; m = m.crop((int(w * .035), int(h * .268), int(w * .965), int(h * .73)))
+    if m.width > 1080: m = m.resize((1080, round(m.height * 1080 / m.width)), Image.LANCZOS)
+    i = f'b{n:02d}'; m.save(f'{out}brides/{i}.webp', quality=80, method=5)
+    s = m.resize((480, round(m.height * 480 / m.width)), Image.LANCZOS); s.save(f'{out}brides/{i}.w480.webp', quality=76, method=5)
+    rows.append([i, m.width, m.height, alt, cat])
+open('src/store/brides.json', 'w').write('[\n' + ',\n'.join(json.dumps(r) for r in rows) + '\n]\n')
+# wide banners: name, photo, top of the wide cut, top of the tall cut (share of the height)
+for name, k, t, tall in [('dance', 128, .36, .2), ('katb', 164, .2, .12), ('garden', 43, .46, .2), ('terrace', 62, .2, .12), ('roses', 168, .1, .05)]:
+    m = Image.open(f'{src}/{k}.jpg').convert('RGB'); w, h = m.size; ch = w * 800 / 1800; y = min(h - ch, h * t)
+    c = m.crop((0, int(y), w, int(y + ch))); c.resize((1800, 800), Image.LANCZOS).save(f'{out}brand/slide-{name}.webp', quality=80, method=5); c.resize((1080, 480), Image.LANCZOS).save(f'{out}brand/slide-{name}.w1080.webp', quality=78, method=5)
+    ch = w * 1.25; y = min(h - ch, h * tall); m.crop((0, int(y), w, int(y + ch))).resize((800, 1000), Image.LANCZOS).save(f'{out}brand/slide-{name}.m.webp', quality=80, method=5)

@@ -6,13 +6,15 @@ import { fill, withPrices } from './content.js';
 export const SITE = 'https://rana-store.pages.dev';
 const NAME = { ar: 'رانا جابر، بتاعت الورد', en: 'Rana Gaber' };
 
+// The shop speaks English only. Put 'ar' back in this list and the Arabic pages under /ar return.
+export const LANGS = ['en'];
 // English is the main language at "/", Arabic lives under "/ar".
-export const withLang = (lang, path) => (lang === 'ar' ? (path === '/' ? '/ar' : `/ar${path}`) : path);
+export const withLang = (lang, path) => (lang === 'ar' && LANGS.includes('ar') ? (path === '/' ? '/ar' : `/ar${path}`) : path);
 export const productPath = slug => `/products/${slug}`;
 export function splitUrl(url) {
   const [p, qs = ''] = url.split('?');
   let path = p || '/', lang = 'en';
-  if (path === '/ar' || path.startsWith('/ar/')) { lang = 'ar'; path = path.slice(3) || '/'; }
+  if (path === '/ar' || path.startsWith('/ar/')) { lang = LANGS.includes('ar') ? 'ar' : 'en'; path = path.slice(3) || '/'; }
   if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
   return { lang, path, query: Object.fromEntries(new URLSearchParams(qs)) };
 }
@@ -25,6 +27,7 @@ export function resolve(path, cats = CATEGORIES, pages = []) {
   if (!b && cats.some(c => c.id === a && c.visible !== false)) return { page: 'list', cat: a };
   if (a === 'products' && b) return { page: 'product', slug: b };
   if (a === 'mirror' && !b) return { page: 'mirror' };
+  if (a === 'brides' && !b) return { page: 'brides' };
   if (a === 'checkout') return { page: 'checkout' };
   if (a === 'track') return { page: 'track' };
   if (a === 'order' && b) return { page: 'order', id: b };
@@ -44,6 +47,7 @@ const COPY = {
   engagement: { ar: ['بوكيه خطوبة', 'بوكيهات خطوبة هاند ميد بينك وخوخي وموف وأحمر ونحاسي، مسكة إيد.'], en: ['Engagement bouquets', 'Hand-tied engagement bouquets in pink, peach, purple, red and copper.'] },
   fatiha: { ar: ['بوكيه قراية الفاتحة', 'بوكيهات قراية فاتحة ملفوفة، أحمر وأبيض وبينك وموف وكحلي، من الصغير للجامبو.'], en: ['Fatiha bouquets', 'Wrapped Fatiha bouquets in red, white, pink, purple and navy, from small to extra large.'] },
   'katb-ketab': { ar: ['بوكيه كتب الكتاب', 'بوكيهات كتب كتاب مسكة إيد أبيض وأوف وايت، كريستال ولولي ودهبي.'], en: ['Katb Ketab bouquets', 'White and off-white Katb Ketab bouquets with crystals, pearls and gold.'] },
+  brides: { ar: ['عرايسنا', 'صور حقيقية لعرايس مع بوكيهات رانا جابر الهاند ميد في الفرح والخطوبة وقراية الفاتحة وكتب الكتاب.'], en: ['Our brides', 'Real photos of brides and couples with handmade bouquets by Rana Gaber, for weddings, engagements, Fatiha and Katb Ketab.'] },
   mirror: { ar: ['لاقي بوكيهك على لون الفستان', 'قوليلنا فستانك عامل إزاي أو حطي صورة، وشوفي البوكيه في إيدك بالكاميرا.'], en: ['Find a bouquet for your dress', 'Tell us about your dress or add a photo, then see the bouquet in your hands with your camera.'] },
   track: { ar: ['أوردري فين؟', 'اعرفي أوردرك وصل لفين.'], en: ['Follow my order', 'See where your order is.'] },
 };
@@ -80,8 +84,8 @@ export function seoFor(url, data = {}) {
     const qs = g.blocks.filter(b => b.type === 'question'); if (qs.length) ld.push({ '@type': 'FAQPage', mainEntity: qs.map(b => ({ '@type': 'Question', name: b[lang] || b.en, acceptedAnswer: { '@type': 'Answer', text: f(lang === 'ar' ? b.arText || b.enText : b.enText) } })) });
   } else if (r.page === 'track' || r.page === 'mirror') { h1 = COPY[r.page][lang][0]; title = `${h1} | ${brand}`; description = COPY[r.page][lang][1]; } else { robots = 'noindex, nofollow'; title = brand; }
   const ok = !robots.startsWith('noindex');
-  return { page: r.page, path, lang, title, description, h1, list, robots, image, canonical: ok ? SITE + withLang(lang, path) : '', alternates: ok ? { ar: SITE + withLang('ar', path), en: SITE + withLang('en', path), 'x-default': SITE + path } : null, jsonld: ld.length ? { '@context': 'https://schema.org', '@graph': ld } : null };
+  return { page: r.page, path, lang, title, description, h1, list, robots, image, canonical: ok ? SITE + withLang(lang, path) : '', alternates: ok && LANGS.length > 1 ? { ar: SITE + withLang('ar', path), en: SITE + withLang('en', path), 'x-default': SITE + path } : null, jsonld: ld.length ? { '@context': 'https://schema.org', '@graph': ld } : null };
 }
 export function sitemapPaths(products = [], cats = CATEGORIES, pages = []) {
-  return ['/', '/mirror', '/bouquets', ...cats.filter(c => c.visible !== false).map(c => `/${c.id}`), ...products.map(p => productPath(p.slug)), ...(pages || []).filter(p => p.visible !== false).map(p => p.path), '/track'];
+  return ['/', '/mirror', '/brides', '/bouquets', ...cats.filter(c => c.visible !== false).map(c => `/${c.id}`), ...products.map(p => productPath(p.slug)), ...(pages || []).filter(p => p.visible !== false).map(p => p.path), '/track'];
 }

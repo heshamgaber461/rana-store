@@ -4,7 +4,7 @@ import path from 'node:path';
 const dist = 'dist';
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const files = walk(dist).map(f => '/' + path.relative(dist, f).split(path.sep).join('/'))
-  .filter(f => /^\/assets\/.*\.(js|css)$/.test(f) || f.startsWith('/fonts/') || f.startsWith('/icons/') || f.startsWith('/wasm/') || /^\/images\/catalog\/.*\.w480\.webp$/.test(f) || /^\/images\/brand\//.test(f))
+  .filter(f => /^\/assets\/.*\.(js|css)$/.test(f) || f.startsWith('/fonts/') || f.startsWith('/icons/') || f.startsWith('/wasm/') || /^\/images\/catalog\/.*\.w480\.webp$/.test(f) || /^\/images\/brand\/(logo|studio)/.test(f))
   .filter(f => !f.endsWith('.gz') && !f.endsWith('.br'));
 const build = Date.now().toString(36);
 fs.writeFileSync(path.join(dist, 'precache.json'), JSON.stringify({ build, files }));

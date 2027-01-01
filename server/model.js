@@ -40,8 +40,11 @@ const I = sku => `/images/catalog/${sku.toLowerCase()}.webp`;
 // The wide opening pictures.
 export const DEFAULT_BANNER = [
   { id: 'wedding', image: '/images/brand/slide-wedding.webp', images: [], title: 'For your wedding', titleAr: 'ليوم فرحك', text: '', textAr: '', cta: 'See the bouquets', ctaAr: 'شوفي البوكيهات', href: '/wedding' },
+  { id: 'brides', image: '/images/brand/slide-garden.webp', images: [], title: 'Our brides', titleAr: 'عرايسنا', text: '', textAr: '', cta: 'See the photos', ctaAr: 'شوفي الصور', href: '/brides' },
   { id: 'engagement', image: '/images/brand/slide-engagement.webp', images: [], title: 'For your engagement', titleAr: 'لخطوبتك', text: '', textAr: '', cta: 'See the bouquets', ctaAr: 'شوفي البوكيهات', href: '/engagement' },
+  { id: 'katb-ketab', image: '/images/brand/slide-katb.webp', images: [], title: 'For your Katb Ketab', titleAr: 'لكتب كتابك', text: '', textAr: '', cta: 'See the bouquets', ctaAr: 'شوفي البوكيهات', href: '/katb-ketab' },
   { id: 'fatiha', image: '/images/brand/slide-fatiha.webp', images: [], title: 'For your Fatiha', titleAr: 'لقراية فاتحتك', text: '', textAr: '', cta: 'See the bouquets', ctaAr: 'شوفي البوكيهات', href: '/fatiha' },
+  { id: 'all', image: '/images/brand/slide-roses.webp', images: [], title: 'Made by hand, for your day', titleAr: 'معمول بالإيد ليومك', text: '', textAr: '', cta: 'All bouquets', ctaAr: 'كل البوكيهات', href: '/bouquets' },
 ];
 
 export const DEFAULT_CATEGORIES = [
@@ -115,7 +118,7 @@ function payFirst(db) {
   if (cols && cols.length < 4 && !cols.some(c => c.auto === 'guides')) cols.push(...defaultSite().footer.columns.filter(c => c.auto === 'guides'));
 }
 // Raise this with every change that rewrites saved data.
-export const DATA_SHAPE = 11;
+export const DATA_SHAPE = 12;
 export function migrate(db, media = []) {
   let changed = false;
   if (((db.meta ||= {}).wording || 1) < 2) { if (db.settings) newWording(db); db.meta.wording = 2; changed = true; }
@@ -158,6 +161,12 @@ export function migrate(db, media = []) {
     const faq = pages.find(p => p.id === 'faq');
     if (faq && !faq.blocks.some(b => b.id === 'q8')) faq.blocks.splice(faq.blocks.findIndex(b => b.id === 'q4') + 1 || faq.blocks.length, 0, of(fresh, 'faq', 'q8'));
     db.meta.wording = 11; changed = true;
+  }
+  // More wide pictures, unless the shop has already chosen its own.
+  if (db.meta.wording < 12) {
+    const b = db.settings?.banner;
+    if (Array.isArray(b) && b.every(x => /^\/images\/brand\/slide-(wedding|engagement|fatiha)\.webp$/.test(x.image))) db.settings.banner = JSON.parse(JSON.stringify(DEFAULT_BANNER));
+    db.meta.wording = 12; changed = true;
   }
   if (!Array.isArray(db.users) || !db.users.length) { db.users = [{ ...FIRST_ADMIN }]; changed = true; }
   if (!db.sessions || typeof db.sessions !== 'object') { db.sessions = {}; changed = true; }

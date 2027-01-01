@@ -3,12 +3,12 @@ import { Search, ShoppingBag, X, Menu, ArrowLeft, ArrowRight, Minus, Plus, Check
 import { api, egp, asset, pic, small } from '../lib/api.js';
 import { navigate } from '../lib/nav.js';
 import { initTracking, track, choice, choose, hasTags } from '../lib/track.js';
-import { SITE, splitUrl, resolve, withLang, cleanHref, seoFor, productPath, intro } from '../lib/seo.js';
+import { SITE, LANGS, splitUrl, resolve, withLang, cleanHref, seoFor, productPath, intro } from '../lib/seo.js';
 import { T, CATEGORIES, TONES, STYLES, EVENTS, STAGES, SERVER_AR } from '../lib/i18n.js';
 import { navLink, fill, withPrices } from '../lib/content.js';
 import { canHold, cut } from './cut.js';
 import { useRide, RideBox, RideButtons, RideNote, priceOf, pointName, pointPlace } from './Ride.jsx';
-import { Opening, Closer, Way, Hands, Picks, Film, Dress, Art } from './Stage.jsx';
+import { Opening, Closer, Way, Hands, Picks, Film, Dress, Art, Wide, Brides, Strip } from './Stage.jsx';
 import './store.css';
 import './stage.css';
 
@@ -144,6 +144,7 @@ export default function Store({ url, initial }) {
   else if (r.page === 'list') page = <List key={r.cat} ctx={ctx} cat={r.cat} query={query} path={path} />;
   else if (product) page = <Product key={product.sku} p={product} ctx={ctx} add={add} />;
   else if (r.page === 'mirror') { const b = ctx.products.find(p => p.sku === String(query.b || '').toUpperCase()), s = { title: T.en.mirTitle, titleAr: T.ar.mirTitle }; page = <Suspense fallback={<div className="wrap blank"><p className="wait">{t.loading}</p></div>}><Mirror key={query.b || 'm'} full ctx={ctx} u={U()} first={canHold(b) ? b : undefined} title={canHold(b) ? nameOf(b) : lang === 'ar' ? s.titleAr : s.title} text={canHold(b) ? lineOf(b) : t.mirText} /></Suspense>; }
+  else if (r.page === 'brides') page = <Brides ctx={ctx} />;
   else if (r.page === 'checkout') page = <Checkout ctx={ctx} lines={lines} setQty={setQty} done={o => { setBag([]); if (o.checkoutUrl) window.location.href = o.checkoutUrl; else window.location.assign(h(`/order/${o.id}?k=${o.key}`)); }} />;
   else if (r.page === 'order') page = <Order key={r.id} id={r.id} k={query.k} ctx={ctx} />;
   else if (r.page === 'track') page = <Track ctx={ctx} />;
@@ -157,18 +158,18 @@ export default function Store({ url, initial }) {
       <header className="head"><div className="wrap head-in">
         <button className="ico only-m" aria-label={t.menu} onClick={() => setOpen('menu')}><Menu size={22} strokeWidth={1.5} /></button>
         <Brand ctx={ctx} />
-        <nav className="nav" aria-label={t.menu}><a href={h('/mirror')} aria-current={path === '/mirror' ? 'page' : undefined}>{t.mirror}</a>{links.filter(x => x.desktop).map(x => <A key={x.id} x={x} on={x.href === path} />)}</nav>
+        <nav className="nav" aria-label={t.menu}><a href={h('/mirror')} aria-current={path === '/mirror' ? 'page' : undefined}>{t.mirror}</a><a href={h('/brides')} aria-current={path === '/brides' ? 'page' : undefined}>{t.brides}</a>{links.filter(x => x.desktop).map(x => <A key={x.id} x={x} on={x.href === path} />)}</nav>
         <div className="head-end">
           <button className="ico" aria-label={t.search} onClick={() => setOpen('search')}><Search size={20} strokeWidth={1.6} /></button>
           <a className="tel" href={telHref(ctx.tel)} aria-label={`${t.callUs} ${ctx.tel}`} onClick={() => track('Contact')}><Phone size={16} strokeWidth={1.6} /><bdi>{ctx.tel}</bdi></a>
-          <button className={`lang ${lang === 'ar' ? '' : 'ar'}`} onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'} aria-label={t.lang} title={t.lang}>{lang === 'ar' ? 'EN' : 'ع'}</button>
+          {LANGS.length > 1 && <button className={`lang ${lang === 'ar' ? '' : 'ar'}`} onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'} aria-label={t.lang} title={t.lang}>{lang === 'ar' ? 'EN' : 'ع'}</button>}
           <button className="bagbtn" aria-label={`${t.bag}: ${count}`} onClick={() => setOpen('bag')}><ShoppingBag size={19} strokeWidth={1.6} /><span>{t.bag}</span><b>{nf(count)}</b></button>
         </div>
       </div></header>
       <main id="main">{page}</main>
       <Footer ctx={ctx} site={site} cookies={tags && !priv ? () => setAgreed('') : null} />
       {tags && !priv && agreed === '' && <section className="ck" aria-label={t.ckName}><p>{t.ckText} <a href={h('/help/privacy')}>{t.ckMore}</a></p><div><button className="btn ghost" onClick={() => answer(false)}>{t.ckNo}</button><button className="btn" onClick={() => answer(true)}>{t.ckYes}</button></div></section>}
-      {open === 'menu' && <Sheet label={t.menu} className="menu" onClose={() => setOpen('')}><button className="ico x" aria-label={t.close} onClick={() => setOpen('')}><X size={22} /></button><a href={h('/mirror')}>{t.mirror}</a>{links.map(x => <A key={x.id} x={x} />)}<Social site={site} /></Sheet>}
+      {open === 'menu' && <Sheet label={t.menu} className="menu" onClose={() => setOpen('')}><button className="ico x" aria-label={t.close} onClick={() => setOpen('')}><X size={22} /></button><a href={h('/mirror')}>{t.mirror}</a><a href={h('/brides')}>{t.brides}</a>{links.map(x => <A key={x.id} x={x} />)}<Social site={site} /></Sheet>}
       {open === 'search' && <SearchSheet ctx={ctx} close={() => setOpen('')} />}
       {open === 'bag' && <Bag ctx={ctx} lines={lines} setQty={setQty} close={() => setOpen('')} />}
     </div>
@@ -206,11 +207,12 @@ function Home({ ctx }) {
   return (
     <>
       <Opening ctx={ctx} u={u} />
+      {on('banner') && <Wide ctx={ctx} u={u} />}
       {on('categories') && <Way ctx={ctx} u={u} />}
       <Closer ctx={ctx} u={u} />
       {on('picks') && picks.length > 0 && <Picks ctx={ctx} u={u} picks={picks} />}
       <Hands ctx={ctx} u={u} />
-      {(on('brides') || on('banner')) && <Film ctx={ctx} u={u} alt={t.brideAlt} brides={on('brides')} slides={on('banner') ? settings.banner : []} />}
+      {on('brides') && <Film ctx={ctx} u={u} />}
       {on('how') && <section className="how"><div className="wrap"><h2>{t.how}</h2><ol>{t.steps.map(([a, b], i) => <li key={i}><b>{nf(i + 1)}</b><h3>{a}</h3><p>{fill(b, booking, lang)}</p></li>)}</ol>{eg && booking.depositPct < 100 && <p className="eg"><b>{t.example}</b> {t.exampleLine(money(eg.price), money(depositFor(eg.price, booking)), money(eg.price - depositFor(eg.price, booking)))}</p>}</div></section>}
       {on('faq') && faq && <section className="wrap sec faq"><h2>{t.faq}</h2><div><Questions list={faq.blocks.filter(b => b.type === 'question').slice(0, 5)} ctx={ctx} /></div></section>}
       {on('contact') && <section className="ask"><div className="wrap"><div><h2>{t.contactTitle}</h2><p>{t.contactText}</p></div><a className="btn light" href={waHref(ctx.wa)} target="_blank" rel="noopener" onClick={() => track('Contact')}><Wa /> {t.wa}</a><a className="btn line" href={telHref(ctx.wa)} onClick={() => track('Contact')}><Phone size={17} /> <bdi>{ctx.wa}</bdi></a></div></section>}
@@ -241,8 +243,9 @@ function List({ ctx, cat, query, path }) {
   const set = over => { const y = window.scrollY; navigate(url(over), { replace: true }); window.scrollTo({ top: y, behavior: 'instant' }); };
   const c = by(cats, cat), own = c?.desc?.[lang];
   return (
+    <><div className="wrap list-top"><div className="list-h"><h1>{c ? c[lang] : t.all}</h1>{own && <p>{own}</p>}</div></div>
+      <Strip key={cat || 'all'} ctx={ctx} cat={cat} />
     <div className="wrap list">
-      <div className="list-h"><h1>{c ? c[lang] : t.all}</h1>{own && <p>{own}</p>}</div>
       <nav className="tabs" aria-label={t.occasion}><a href={url({}, '/bouquets')} aria-current={!cat ? 'page' : undefined}>{t.all}</a>{cats.map(x => <a key={x.id} href={url({}, `/${x.id}`)} aria-current={x.id === cat ? 'page' : undefined}>{x[lang]}</a>)}</nav>
       <div className="filters">
         <div className="f-tones" role="group" aria-label={t.tone}>{TONES.filter(x => x.id === f.tone || inCat.some(p => p.tones?.includes(x.id))).map(x => <button key={x.id} aria-pressed={f.tone === x.id} onClick={() => set({ tone: f.tone === x.id ? '' : x.id })}><i style={{ background: x.hex }} />{x[lang]}</button>)}</div>
@@ -250,7 +253,7 @@ function List({ ctx, cat, query, path }) {
         <label>{t.sort}<select value={f.sort} onChange={e => set({ sort: e.target.value })}>{Object.entries(t.sorts).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       </div>
       {list.length ? <div className="grid">{list.map((p, i) => <Card key={p.sku} p={p} eager={i < 4} />)}</div> : <div className="blank"><p>{t.none}</p><button className="btn" onClick={() => set({ tone: '', style: '' })}>{t.clear}</button></div>}
-    </div>
+    </div></>
   );
 }
 
@@ -279,6 +282,7 @@ function Product({ p, ctx, add }) {
         </div>
       </div>
       <div className="bar"><span><b>{nameOf(p)}</b><small>{money(p.price)}</small></span><button className="btn" onClick={() => add(p, note.trim())}>{t.reserve}</button></div>
+      <Strip ctx={ctx} cat={p.category} title />
       {more.length > 0 && <section className="wrap sec"><h2>{t.more}</h2><div className="grid">{more.map(x => <Card key={x.sku} p={x} />)}</div></section>}
     </>
   );
