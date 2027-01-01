@@ -9,7 +9,6 @@ import { navLink, fill, withPrices } from '../lib/content.js';
 import { canHold, cut } from './cut.js';
 import { useRide, RideBox, RideButtons, RideNote, priceOf, pointName, pointPlace } from './Ride.jsx';
 import { Opening, Closer, Way, Hands, Picks, Film, Dress, Art } from './Stage.jsx';
-import { heroes, roomOf, roomVars, stagePic } from './rooms.js';
 import './store.css';
 import './stage.css';
 
@@ -107,7 +106,13 @@ export default function Store({ url, initial }) {
   const priv = path.startsWith('/order/');
   // '?' until the browser is read, so the ready-made page and the first screen are the same.
   const [agreed, setAgreed] = useState('?');
-  useEffect(() => { setAgreed(choice()); }, []);
+  // The question waits until she has looked around, so it never covers the first screen. Nothing is counted before an answer.
+  useEffect(() => {
+    const c = choice(); if (c) { setAgreed(c); return undefined; }
+    let id; const ask = () => { clearTimeout(id); window.removeEventListener('scroll', far); setAgreed(a => (a === '?' ? '' : a)); }, far = () => { if (window.scrollY > window.innerHeight * .8) ask(); };
+    id = setTimeout(ask, 15000); window.addEventListener('scroll', far, { passive: true });
+    return () => { clearTimeout(id); window.removeEventListener('scroll', far); };
+  }, []);
   const tags = !!data && hasTags(data.settings?.tracking), answer = yes => { choose(yes); setAgreed(yes ? 'yes' : 'no'); };
   useEffect(() => { if (data?.settings?.tracking && !priv) initTracking(data.settings.tracking); }, [data, priv, agreed]);
   const seen = useRef('');
@@ -132,16 +137,10 @@ export default function Store({ url, initial }) {
   const product = r.page === 'product' && ctx.products.find(p => p.slug === r.slug);
   const swap = () => navigate(withLang(lang === 'ar' ? 'en' : 'ar', path) + (url.includes('?') ? `?${url.split('?')[1]}` : ''));
 
-  // The header takes the colour of the room under it, until the page is scrolled past the stage.
-  const staged = (r.page === 'home' && ctx.products.length > 0) || !!product, [past, setPast] = useState(false), [hue, setHue] = useState(null);
-  const room = product ? roomOf(product) : hue || roomOf(heroes(ctx.products)[0]?.p);
-  useEffect(() => { setHue(null); }, [path]);
-  useEffect(() => { const see = () => { const el = document.querySelector('.st .stage'); setPast(!el || el.getBoundingClientRect().bottom < 90); }; see(); window.addEventListener('scroll', see, { passive: true }); return () => window.removeEventListener('scroll', see); }, [path, staged]);
-
   let page;
   if (down && !data) page = <div className="wrap blank"><p>{t.down}</p><p className="row"><button className="btn" onClick={refresh}>{t.retry}</button><a className="btn ghost" href={waHref(ctx.wa)}>{t.wa}</a></p></div>;
   else if (!data) page = <div className="wrap blank" role="status"><p className="wait">{t.loading}</p></div>;
-  else if (r.page === 'home') page = <Home ctx={ctx} setRoom={setHue} />;
+  else if (r.page === 'home') page = <Home ctx={ctx} />;
   else if (r.page === 'list') page = <List key={r.cat} ctx={ctx} cat={r.cat} query={query} path={path} />;
   else if (product) page = <Product key={product.sku} p={product} ctx={ctx} add={add} />;
   else if (r.page === 'mirror') { const b = ctx.products.find(p => p.sku === String(query.b || '').toUpperCase()), s = { title: T.en.mirTitle, titleAr: T.ar.mirTitle }; page = <Suspense fallback={<div className="wrap blank"><p className="wait">{t.loading}</p></div>}><Mirror key={query.b || 'm'} full ctx={ctx} u={U()} first={canHold(b) ? b : undefined} title={canHold(b) ? nameOf(b) : lang === 'ar' ? s.titleAr : s.title} text={canHold(b) ? lineOf(b) : t.mirText} /></Suspense>; }
@@ -152,7 +151,7 @@ export default function Store({ url, initial }) {
   else page = <div className="wrap blank"><h1>{t.notFound}</h1><a className="btn" href={h('/bouquets')}>{t.all}</a></div>;
 
   return (
-    <div className={`st ${staged && !past ? 'staged' : ''} ${product ? 'one' : ''}`} style={staged ? roomVars(room) : undefined}>
+    <div className={product ? 'st one' : 'st'}>
       <a className="skip" href="#main">{lang === 'ar' ? 'روحي للمحتوى' : 'Skip to content'}</a>
       {site?.announce?.on !== false && site?.announce?.items?.length > 0 && <Announce key={lang} items={site.announce.items.map(x => fill(x[lang] || x.en, ctx.booking, lang))} seconds={site.announce.seconds} />}
       <header className="head"><div className="wrap head-in">
@@ -199,14 +198,14 @@ function DateCheck({ ctx, id, note = true }) {
 }
 
 /* ------------------------------------------------------------------ home */
-function Home({ ctx, setRoom }) {
+function Home({ ctx }) {
   const { t, lang, products, booking, settings } = ctx, u = U();
-  const list = products.filter(p => p.collection === 'pick'), picks = [...list.filter(p => canHold(p)), ...list.filter(p => !canHold(p))];
+  const picks = products.filter(p => p.collection === 'pick');
   const faq = by(ctx.pages, 'faq'), eg = products.find(p => p.sku === 'W-01') || products[0];
   const on = id => !settings.home || settings.home.some(b => b.id === id && b.on);
   return (
     <>
-      <Opening ctx={ctx} u={u} setRoom={setRoom} />
+      <Opening ctx={ctx} u={u} />
       {on('categories') && <Way ctx={ctx} u={u} />}
       <Closer ctx={ctx} u={u} />
       {on('picks') && picks.length > 0 && <Picks ctx={ctx} u={u} picks={picks} />}
@@ -223,10 +222,10 @@ const Questions = ({ list, ctx }) => list.map(b => <details key={b.id}><summary>
 
 /* ------------------------------------------------------------------ list */
 function Card({ p, eager }) {
-  const a = p.colors[0].images[0], own = canHold(p);
+  const [a, b] = p.colors[0].images;
   return (
-    <a className="card" href={h(productPath(p.slug))} style={roomVars(roomOf(p))}>
-      <span className="card-pic">{own ? <img src={cut(p)} alt={lineOf(p)} loading={eager ? 'eager' : 'lazy'} /> : <img className="flat" {...pic(a, '(max-width: 800px) 50vw, 25vw')} alt={lineOf(p)} loading={eager ? 'eager' : 'lazy'} />}</span>
+    <a className="card" href={h(productPath(p.slug))}>
+      <span className="card-pic"><img className="mel" {...pic(a, '(max-width: 800px) 50vw, 25vw')} alt={lineOf(p)} loading={eager ? 'eager' : 'lazy'} width="760" height="950" />{b && <img className="b" {...pic(b, '(max-width: 800px) 50vw, 25vw')} alt="" loading="lazy" />}</span>
       <span className="card-n">{nameOf(p)}</span>
       <span className="card-f"><b>{money(p.price)}</b></span>
     </a>
@@ -265,7 +264,7 @@ function Product({ p, ctx, add }) {
   return (
     <>
       <div className="pd">
-        <Art key={p.sku} p={p} ctx={ctx} u={U()} imgs={imgs} pic={pic} />
+        <Art key={p.sku} p={p} ctx={ctx} u={U()} imgs={imgs} />
         <div className="pd-say">
           <p className="crumb"><a href={h('/bouquets')}>{t.shop}</a>{cat && <> / <a href={h(`/${cat.id}`)}>{cat[lang]}</a></>}</p>
           <h1>{nameOf(p)}</h1>

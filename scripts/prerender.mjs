@@ -28,8 +28,8 @@ const data = await loadData(); const priced = withPrices(data.booking, data.prod
 const inline = `<script type="application/json" id="cat">${JSON.stringify({ ...data, built: Date.now() }).replace(/</g, '\\u003c')}</script>`;
 const template = await readFile(path.join(dist, 'index.html'), 'utf8');
 const paths = sitemapPaths(data.products, data.settings.categories, data.settings.pages);
-// The first bouquet on the stage starts loading before the styles and the script.
-const first = '<link rel="preload" as="image" href="/images/stage/f-02.webp" fetchpriority="high">';
+// The first bouquet starts loading before the styles and the script.
+const first = '<link rel="preload" as="image" imagesrcset="/images/catalog/k-08.w480.webp 480w, /images/catalog/k-08.webp 760w" imagesizes="(max-width: 800px) 100vw, 60vw" fetchpriority="high">';
 // The plain page behind the booking, the order and the system. The same page is the answer to a wrong address.
 for (const f of ['shell.html', '404.html']) await writeFile(path.join(dist, f), template.replace(/<title>[\s\S]*?<\/title>/, '<title>Rana Gaber</title>\n    <meta name="robots" content="noindex">').replace('</body>', () => `${inline}</body>`));
 // The dress page is loaded on demand; ask for it once so it is ready to be written.
