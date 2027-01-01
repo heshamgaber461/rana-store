@@ -29,10 +29,10 @@ with sync_playwright() as p:
     c,g=ctx(); pg=c.new_page(); pg.goto(B+'/order/RG-1?k=x'); pg.wait_for_timeout(900); t('order page asks nothing',not g and pg.locator('.ck').count()==0); c.close()
     # pictures that never arrive: the slider stays on the first
     c=b.new_context(viewport=dict(width=1200,height=850),service_workers='block'); gate=[True]
-    c.route('**/slide-engagement*',lambda r:r.abort() if gate[0] else r.continue_()); pg=c.new_page(); pg.goto(B+'/'); pg.wait_for_timeout(8500)
-    t('waits for the picture',pg.get_attribute('.sl-d button:first-child','aria-current')=='true'); c.close()
+    c.route('**/stage/w-01*',lambda r:r.abort() if gate[0] else r.continue_()); pg=c.new_page(); pg.goto(B+'/'); pg.wait_for_timeout(8500)
+    t('waits for the picture',pg.get_attribute('.open-c button:first-child','aria-pressed')=='true'); c.close()
     c=b.new_context(viewport=dict(width=1200,height=850)); pg=c.new_page(); pg.goto(B+'/'); pg.wait_for_timeout(8000)
-    t('moves when ready',pg.get_attribute('.sl-d button:nth-child(2)','aria-current')=='true'); t('pictures described',pg.evaluate("[...document.querySelectorAll('.sl img')].every(i=>i.alt.length>10)")); c.close()
+    t('moves when ready',pg.get_attribute('.open-c button:nth-child(2)','aria-pressed')=='true'); t('pictures described',pg.evaluate("[...document.querySelectorAll('.open .bq-box:not(.out) img, .film img')].every(i=>i.alt.length>10)")); c.close()
     pg=b.new_page(); r=pg.goto(B+'/no-such-page'); pg.wait_for_timeout(900); t('wrong address',r.status==404 and pg.locator('main h1').inner_text()!='' and 'noindex' in pg.get_attribute('meta[name=robots]','content'))
     b.close()
 print('CONSENT done',n)

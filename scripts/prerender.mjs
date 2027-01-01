@@ -28,8 +28,8 @@ const data = await loadData(); const priced = withPrices(data.booking, data.prod
 const inline = `<script type="application/json" id="cat">${JSON.stringify({ ...data, built: Date.now() }).replace(/</g, '\\u003c')}</script>`;
 const template = await readFile(path.join(dist, 'index.html'), 'utf8');
 const paths = sitemapPaths(data.products, data.settings.categories, data.settings.pages);
-// The first slide starts loading before the styles and the script.
-const first = b => /^\/images\/brand\/slide-/.test(b.image) ? `<link rel="preload" as="image" href="${b.image.replace('.webp', '.m.webp')}" media="(max-width: 700px)" fetchpriority="high"><link rel="preload" as="image" imagesrcset="${b.image.replace('.webp', '.w1080.webp')} 1080w, ${b.image} 1800w" imagesizes="100vw" media="(min-width: 700.1px)" fetchpriority="high">` : '';
+// The first bouquet on the stage starts loading before the styles and the script.
+const first = '<link rel="preload" as="image" href="/images/stage/f-02.webp" fetchpriority="high">';
 // The plain page behind the booking, the order and the system. The same page is the answer to a wrong address.
 for (const f of ['shell.html', '404.html']) await writeFile(path.join(dist, f), template.replace(/<title>[\s\S]*?<\/title>/, '<title>Rana Gaber</title>\n    <meta name="robots" content="noindex">').replace('</body>', () => `${inline}</body>`));
 // The dress page is loaded on demand; ask for it once so it is ready to be written.
@@ -42,7 +42,8 @@ for (const lang of ['ar', 'en']) {
     const html = template
       .replace(/<html[^>]*>/, `<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">`)
       .replace(/<title>[\s\S]*?<\/title>/, head(m))
-      .replace('</head>', m.page === 'home' && data.settings.banner[0] ? `  ${first(data.settings.banner[0])}\n  </head>` : '</head>')
+      .replace('</head>', m.page === 'home' ? `  ${first}\n  </head>` : '</head>')
+      .replace('/fonts/bricolage-latin.woff2', lang === 'ar' ? '/fonts/alexandria-arabic.woff2' : '/fonts/bricolage-latin.woff2')
       .replace('<div id="root"></div>', () => `<div id="root">${render(url, data)}</div>${inline}`);
     const out = url === '/' ? path.join(dist, 'index.html') : path.join(dist, `${url.slice(1)}.html`);
     await mkdir(path.dirname(out), { recursive: true });

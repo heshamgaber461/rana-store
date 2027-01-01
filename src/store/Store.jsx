@@ -7,9 +7,11 @@ import { SITE, splitUrl, resolve, withLang, cleanHref, seoFor, productPath, intr
 import { T, CATEGORIES, TONES, STYLES, EVENTS, STAGES, SERVER_AR } from '../lib/i18n.js';
 import { navLink, fill, withPrices } from '../lib/content.js';
 import { canHold, cut } from './cut.js';
-import Slider from './Slider.jsx';
 import { useRide, RideBox, RideButtons, RideNote, priceOf, pointName, pointPlace } from './Ride.jsx';
+import { Opening, Closer, Way, Hands, Picks, Film, Dress, Art } from './Stage.jsx';
+import { heroes, roomOf, roomVars, stagePic } from './rooms.js';
 import './store.css';
+import './stage.css';
 
 const Mirror = lazy(() => import('./Mirror.jsx'));
 // The bouquets come inside the page, or from the last visit when that is newer, and are then refreshed.
@@ -130,10 +132,16 @@ export default function Store({ url, initial }) {
   const product = r.page === 'product' && ctx.products.find(p => p.slug === r.slug);
   const swap = () => navigate(withLang(lang === 'ar' ? 'en' : 'ar', path) + (url.includes('?') ? `?${url.split('?')[1]}` : ''));
 
+  // The header takes the colour of the room under it, until the page is scrolled past the stage.
+  const staged = (r.page === 'home' && ctx.products.length > 0) || !!product, [past, setPast] = useState(false), [hue, setHue] = useState(null);
+  const room = product ? roomOf(product) : hue || roomOf(heroes(ctx.products)[0]?.p);
+  useEffect(() => { setHue(null); }, [path]);
+  useEffect(() => { const see = () => { const el = document.querySelector('.st .stage'); setPast(!el || el.getBoundingClientRect().bottom < 90); }; see(); window.addEventListener('scroll', see, { passive: true }); return () => window.removeEventListener('scroll', see); }, [path, staged]);
+
   let page;
   if (down && !data) page = <div className="wrap blank"><p>{t.down}</p><p className="row"><button className="btn" onClick={refresh}>{t.retry}</button><a className="btn ghost" href={waHref(ctx.wa)}>{t.wa}</a></p></div>;
   else if (!data) page = <div className="wrap blank" role="status"><p className="wait">{t.loading}</p></div>;
-  else if (r.page === 'home') page = <Home ctx={ctx} />;
+  else if (r.page === 'home') page = <Home ctx={ctx} setRoom={setHue} />;
   else if (r.page === 'list') page = <List key={r.cat} ctx={ctx} cat={r.cat} query={query} path={path} />;
   else if (product) page = <Product key={product.sku} p={product} ctx={ctx} add={add} />;
   else if (r.page === 'mirror') { const b = ctx.products.find(p => p.sku === String(query.b || '').toUpperCase()), s = { title: T.en.mirTitle, titleAr: T.ar.mirTitle }; page = <Suspense fallback={<div className="wrap blank"><p className="wait">{t.loading}</p></div>}><Mirror key={query.b || 'm'} full ctx={ctx} u={U()} first={canHold(b) ? b : undefined} title={canHold(b) ? nameOf(b) : lang === 'ar' ? s.titleAr : s.title} text={canHold(b) ? lineOf(b) : t.mirText} /></Suspense>; }
@@ -144,7 +152,7 @@ export default function Store({ url, initial }) {
   else page = <div className="wrap blank"><h1>{t.notFound}</h1><a className="btn" href={h('/bouquets')}>{t.all}</a></div>;
 
   return (
-    <div className="st">
+    <div className={`st ${staged && !past ? 'staged' : ''} ${product ? 'one' : ''}`} style={staged ? roomVars(room) : undefined}>
       <a className="skip" href="#main">{lang === 'ar' ? 'روحي للمحتوى' : 'Skip to content'}</a>
       {site?.announce?.on !== false && site?.announce?.items?.length > 0 && <Announce key={lang} items={site.announce.items.map(x => fill(x[lang] || x.en, ctx.booking, lang))} seconds={site.announce.seconds} />}
       <header className="head"><div className="wrap head-in">
@@ -191,35 +199,36 @@ function DateCheck({ ctx, id, note = true }) {
 }
 
 /* ------------------------------------------------------------------ home */
-function Home({ ctx }) {
-  const { t, lang, products, cats, booking, settings } = ctx;
-  const L = (o, k) => (lang === 'ar' ? o[`${k}Ar`] || o[k] : o[k]);
-  const picks = products.filter(p => p.collection === 'pick').slice(0, 8), mine = c => products.filter(p => p.category === c.id || p.also?.includes(c.id));
-  const tones = TONES.map(x => ({ ...x, n: products.filter(p => p.tones?.includes(x.id)).length })).filter(x => x.n);
+function Home({ ctx, setRoom }) {
+  const { t, lang, products, booking, settings } = ctx, u = U();
+  const list = products.filter(p => p.collection === 'pick'), picks = [...list.filter(p => canHold(p)), ...list.filter(p => !canHold(p))];
   const faq = by(ctx.pages, 'faq'), eg = products.find(p => p.sku === 'W-01') || products[0];
-  const B = {
-    banner: settings.banner?.length > 0 && <Slider key="banner" slides={settings.banner} seconds={settings.bannerSeconds} lang={lang} h={h} next={t.next} prev={t.prev} />,
-    categories: <section key="categories" className="wrap sec"><h2>{t.occasions}</h2><div className="occ">{cats.map(c => { const list = mine(c), img = c.image || list[0]?.colors[0].images[0], own = products.find(p => p.colors[0].images[0] === img && canHold(p)); return list.length > 0 && <a key={c.id} href={h(`/${c.id}`)}><span className="occ-p"><img src={own ? cut(own) : small(img)} className={own ? '' : 'flat'} alt={own ? lineOf(own) : ''} loading="lazy" /></span><b>{c[lang]}</b><span>{t.from} {money(Math.min(...list.map(p => p.price)))}</span></a>; })}</div></section>,
-    picks: picks.length > 0 && <section key="picks" className="wrap sec"><div className="sec-h"><h2>{t.picks}</h2><a className="more" href={h('/bouquets')}>{t.seeAll} <Fwd size={16} /></a></div><div className="grid">{picks.map(p => <Card key={p.sku} p={p} t={t} />)}</div></section>,
-    brides: <section key="brides" className="wrap sec brides"><h2>{t.brides}</h2><ul>{['sea', 'tulips', 'night'].map(k => <li key={k}><img src={`/images/brand/bride-${k}.webp`} alt={t.brideAlt} width="640" height="800" loading="lazy" /></li>)}</ul></section>,
-    mirror: <section key="mirror" className="wrap sec"><div className="tryit"><h2>{t.mirTitle}</h2><a className="btn light" href={h('/mirror')}>{t.mirror}</a></div></section>,
-    tones: <section key="tones" className="wrap sec tones"><div><h2>{t.tones}</h2></div><ul>{tones.map(x => <li key={x.id}><a href={h(`/bouquets?tone=${x.id}`)}><i style={{ background: x.hex }} /><span>{x[lang]}</span><small>{nf(x.n)}</small></a></li>)}</ul></section>,
-    how: <section key="how" className="how"><div className="wrap"><h2>{t.how}</h2><ol>{t.steps.map(([a, b], i) => <li key={i}><b>{nf(i + 1)}</b><h3>{a}</h3><p>{fill(b, booking, lang)}</p></li>)}</ol>{eg && booking.depositPct < 100 && <p className="eg"><b>{t.example}</b> {t.exampleLine(money(eg.price), money(depositFor(eg.price, booking)), money(eg.price - depositFor(eg.price, booking)))}</p>}</div></section>,
-    faq: faq && <section key="faq" className="wrap sec faq"><h2>{t.faq}</h2><div><Questions list={faq.blocks.filter(b => b.type === 'question').slice(0, 5)} ctx={ctx} /></div></section>,
-    contact: <section key="contact" className="ask"><div className="wrap"><div><h2>{t.contactTitle}</h2><p>{t.contactText}</p></div><a className="btn light" href={waHref(ctx.wa)} target="_blank" rel="noopener" onClick={() => track('Contact')}><Wa /> {t.wa}</a><a className="btn line" href={telHref(ctx.wa)} onClick={() => track('Contact')}><Phone size={17} /> <bdi>{ctx.wa}</bdi></a></div></section>,
-  };
-  return (settings.home || Object.keys(B).map(id => ({ id, on: true }))).filter(b => b.on).map(b => B[b.id]);
+  const on = id => !settings.home || settings.home.some(b => b.id === id && b.on);
+  return (
+    <>
+      <Opening ctx={ctx} u={u} setRoom={setRoom} />
+      {on('categories') && <Way ctx={ctx} u={u} />}
+      <Closer ctx={ctx} u={u} />
+      {on('picks') && picks.length > 0 && <Picks ctx={ctx} u={u} picks={picks} />}
+      <Hands ctx={ctx} u={u} />
+      {(on('brides') || on('banner')) && <Film ctx={ctx} u={u} alt={t.brideAlt} brides={on('brides')} slides={on('banner') ? settings.banner : []} />}
+      {on('how') && <section className="how"><div className="wrap"><h2>{t.how}</h2><ol>{t.steps.map(([a, b], i) => <li key={i}><b>{nf(i + 1)}</b><h3>{a}</h3><p>{fill(b, booking, lang)}</p></li>)}</ol>{eg && booking.depositPct < 100 && <p className="eg"><b>{t.example}</b> {t.exampleLine(money(eg.price), money(depositFor(eg.price, booking)), money(eg.price - depositFor(eg.price, booking)))}</p>}</div></section>}
+      {on('faq') && faq && <section className="wrap sec faq"><h2>{t.faq}</h2><div><Questions list={faq.blocks.filter(b => b.type === 'question').slice(0, 5)} ctx={ctx} /></div></section>}
+      {on('contact') && <section className="ask"><div className="wrap"><div><h2>{t.contactTitle}</h2><p>{t.contactText}</p></div><a className="btn light" href={waHref(ctx.wa)} target="_blank" rel="noopener" onClick={() => track('Contact')}><Wa /> {t.wa}</a><a className="btn line" href={telHref(ctx.wa)} onClick={() => track('Contact')}><Phone size={17} /> <bdi>{ctx.wa}</bdi></a></div></section>}
+      {on('mirror') && <Dress ctx={ctx} u={u} />}
+    </>
+  );
 }
 const Questions = ({ list, ctx }) => list.map(b => <details key={b.id}><summary>{fill(b[ctx.lang] || b.en, ctx.booking, ctx.lang)}</summary><p>{fill(ctx.lang === 'ar' ? b.arText || b.enText : b.enText, ctx.booking, ctx.lang)}</p></details>);
 
 /* ------------------------------------------------------------------ list */
 function Card({ p, eager }) {
-  const [a, b] = p.colors[0].images;
+  const a = p.colors[0].images[0], own = canHold(p);
   return (
-    <a className="card" href={h(productPath(p.slug))}>
-      <span className="card-pic"><img {...pic(a, '(max-width: 800px) 50vw, 25vw')} alt={lineOf(p)} loading={eager ? 'eager' : 'lazy'} width="760" height="950" />{b && <img className="b" {...pic(b, '(max-width: 800px) 50vw, 25vw')} alt="" loading="lazy" />}</span>
+    <a className="card" href={h(productPath(p.slug))} style={roomVars(roomOf(p))}>
+      <span className="card-pic">{own ? <img src={cut(p)} alt={lineOf(p)} loading={eager ? 'eager' : 'lazy'} /> : <img className="flat" {...pic(a, '(max-width: 800px) 50vw, 25vw')} alt={lineOf(p)} loading={eager ? 'eager' : 'lazy'} />}</span>
       <span className="card-n">{nameOf(p)}</span>
-      <span className="card-f"><b>{money(p.price)}</b><small>{p.sku}</small></span>
+      <span className="card-f"><b>{money(p.price)}</b></span>
     </a>
   );
 }
@@ -249,29 +258,28 @@ function List({ ctx, cat, query, path }) {
 /* ------------------------------------------------------------------ product */
 function Product({ p, ctx, add }) {
   const { t, lang, booking, products, wa } = ctx, imgs = p.colors[0].images;
-  const [i, setI] = useState(0), [note, setNote] = useState(''), dep = depositFor(p.price, booking), rel = products.filter(x => x.category === p.category && x.sku !== p.sku);
+  const [note, setNote] = useState(''), dep = depositFor(p.price, booking), rel = products.filter(x => x.category === p.category && x.sku !== p.sku);
   const start = Math.max(0, products.filter(x => x.category === p.category).findIndex(x => x.sku === p.sku)), more = [...rel.slice(start), ...rel.slice(0, start)].slice(0, 4);
   useEffect(() => { track('ViewContent', { value: p.price, items: [{ id: p.variants[0].sku, qty: 1, price: p.price, name: p.name }] }); }, [p]);
   const cat = by(ctx.cats, p.category);
   return (
     <>
-      <div className="wrap pd">
-        <div className="pd-art">
-          <img key={imgs[i]} className={i ? 'real' : ''} {...pic(imgs[i], '(max-width: 900px) 100vw, 55vw')} alt={`${nameOf(p)}، ${lineOf(p)}`} />
-          {imgs.length > 1 && <div className="pd-th" role="group">{imgs.map((src, k) => <button key={src} aria-pressed={i === k} onClick={() => setI(k)}><img src={small(src)} alt="" /><span>{k ? `${t.real}${k > 1 ? ` ${nf(k)}` : ''}` : t.photo}</span></button>)}</div>}
-        </div>
+      <div className="pd">
+        <Art key={p.sku} p={p} ctx={ctx} u={U()} imgs={imgs} pic={pic} />
         <div className="pd-say">
           <p className="crumb"><a href={h('/bouquets')}>{t.shop}</a>{cat && <> / <a href={h(`/${cat.id}`)}>{cat[lang]}</a></>}</p>
           <h1>{nameOf(p)}</h1>
           <p className="pd-line">{lineOf(p)}</p>
-          <Tag className="pd-tag"><p className="pd-price"><b>{money(p.price)}</b><span>{t.code} <bdi>{p.sku}</bdi></span></p>{booking.depositPct >= 100 ? <p className="pd-pay">{t.payAll}</p> : <dl><div><dt>{t.depositNow}</dt><dd>{money(dep)}</dd></div><div><dt>{t.restLater}</dt><dd>{money(p.price - dep)}</dd></div></dl>}</Tag>
-          <DateCheck ctx={ctx} id="pd-day" />
+          <div className="pd-tag"><p className="pd-price"><b>{money(p.price)}</b><span>{t.code} <bdi>{p.sku}</bdi></span></p>{booking.depositPct >= 100 ? <p className="pd-pay">{t.payAll}</p> : <dl><div><dt>{t.depositNow}</dt><dd>{money(dep)}</dd></div><div><dt>{t.restLater}</dt><dd>{money(p.price - dep)}</dd></div></dl>}</div>
+          <DateCheck ctx={ctx} id="pd-day" note={dateState(ctx.day, booking) !== 'ok'} />
+          {dateState(ctx.day, booking) === 'ok' && <div className="ticket" key={ctx.day} role="status"><div><small>{t.coWhen}</small><b>{longDate(ctx.day)}</b><span>{nameOf(p)}</span></div><div><b>{nf(daysTo(ctx.day))}</b><small>{t.daysLeft}</small></div></div>}
           <label className="fld">{t.note}<textarea rows="2" maxLength="200" value={note} placeholder={t.notePh} onChange={e => setNote(e.target.value)} /></label>
           <button className="btn big" onClick={() => add(p, note.trim())}>{t.reserve}</button>{canHold(p) && <a className="btn big ghost" href={h(`/mirror?b=${p.sku}`)}>{t.holdIt}</a>}
           <a className="btn ghost big" href={waHref(wa, `${t.askText(nameOf(p), p.sku)}\n${SITE}${h(productPath(p.slug))}`)} target="_blank" rel="noopener" onClick={() => track('Contact')}><Wa /> {t.ask}</a>
           <dl className="spec"><div><dt>{t.kind}</dt><dd>{by(STYLES, p.style)?.[lang]}</dd></div><div><dt>{t.tone}</dt><dd>{(p.tones || []).map(x => by(TONES, x)?.[lang]).filter(Boolean).join(lang === 'ar' ? '، ' : ', ')}</dd></div>{p.material && <div><dt>{t.material}</dt><dd>{lang === 'ar' ? p.materialAr || p.material : p.material}</dd></div>}<div><dt>{t.made}</dt><dd>{fill(t.madeText, booking, lang)}</dd></div></dl>
         </div>
       </div>
+      <div className="bar"><span><b>{nameOf(p)}</b><small>{money(p.price)}</small></span><button className="btn" onClick={() => add(p, note.trim())}>{t.reserve}</button></div>
       {more.length > 0 && <section className="wrap sec"><h2>{t.more}</h2><div className="grid">{more.map(x => <Card key={x.sku} p={x} />)}</div></section>}
     </>
   );

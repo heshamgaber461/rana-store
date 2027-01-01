@@ -23,7 +23,7 @@ export const STAGES = {
 const ar = {
   all: 'كل البوكيهات', track: 'أوردري فين؟', search: 'بحث', bag: 'بوكيهاتي', menu: 'القائمة', close: 'اقفل', lang: 'English',
   by: 'بتاعت الورد', from: 'من', bouquets: n => `${n} ${n >= 3 && n <= 10 ? 'بوكيهات' : 'بوكيه'}`,
-  dateAsk: 'المناسبة إمتى؟', dateHint: '', dateOk: d => `تمام، نلحق نعمله. فاضل ${d} يوم.`, dateSoon: 'المعاد قريب. كلمينا على واتساب نشوف نقدر نعمل إيه.', dateFull: 'اليوم ده محجوز بالكامل. اختاري يوم تاني أو كلمينا.', datePast: 'التاريخ ده عدّى.', dateGo: 'شوفي البوكيهات', wa: 'كلمينا على واتساب', change: 'غيّري التاريخ',
+  daysLeft: 'يوم فاضل', dateAsk: 'المناسبة إمتى؟', dateHint: '', dateOk: d => `تمام، نلحق نعمله. فاضل ${d} يوم.`, dateSoon: 'المعاد قريب. كلمينا على واتساب نشوف نقدر نعمل إيه.', dateFull: 'اليوم ده محجوز بالكامل. اختاري يوم تاني أو كلمينا.', datePast: 'التاريخ ده عدّى.', dateGo: 'شوفي البوكيهات', wa: 'كلمينا على واتساب', change: 'غيّري التاريخ',
   backOk: 'لو لغيتي قبل يومك بأكتر من ٣ أيام، بترجعلك فلوسك كلها.', backClose: 'يومك قريب، فلو لغيتي الفلوس مابترجعش.', backMore: 'الإلغاء والاسترجاع',
   ckName: 'الكوكيز', ckText: 'تسمحيلنا نعد الزيارات عشان نحسّن الموقع والإعلانات؟', ckMore: 'اعرفي أكتر', ckYes: 'موافقة', ckNo: 'لأ',
   mirTitle: 'ورينا فستانك، نلاقيلك بوكيهك', mirText: 'اكتبي كلمتين أو حطي صورة.', brides: 'عرايسنا', brideAlt: 'عروسة مع بوكيه من شغل رانا جابر', next: 'اللي بعده', prev: 'اللي قبله', mirror: 'لاقيلي بوكيه', holdIt: 'شوفيه في إيدك', studio: 'من استوديو رانا', studioText: 'صور حقيقية من شغلها.',
@@ -42,7 +42,7 @@ const ar = {
 const en = {
   all: 'All bouquets', track: 'Follow my order', search: 'Search', bag: 'My bouquets', menu: 'Menu', close: 'Close', lang: 'عربي',
   by: 'The flower lady', from: 'From', bouquets: n => `${n} bouquet${n === 1 ? '' : 's'}`,
-  dateAsk: 'When is your day?', dateHint: '', dateOk: d => `Good, we can make it. ${d} days left.`, dateSoon: 'This is very soon. Send us a message on WhatsApp and we will try to help.', dateFull: 'This day is full. Choose another day or send us a message.', datePast: 'This date is in the past.', dateGo: 'See the bouquets', wa: 'Chat on WhatsApp', change: 'Change the date',
+  daysLeft: 'days left', dateAsk: 'When is your day?', dateHint: '', dateOk: d => `Good, we can make it. ${d} days left.`, dateSoon: 'This is very soon. Send us a message on WhatsApp and we will try to help.', dateFull: 'This day is full. Choose another day or send us a message.', datePast: 'This date is in the past.', dateGo: 'See the bouquets', wa: 'Chat on WhatsApp', change: 'Change the date',
   backOk: 'Cancel more than 3 days before your day and get all your money back.', backClose: 'Your day is close, so if you cancel we cannot give the money back.', backMore: 'Cancel and money back',
   ckName: 'Cookies', ckText: 'Can we count visits to make the site and our ads better?', ckMore: 'Read more', ckYes: 'Yes', ckNo: 'No',
   mirTitle: 'Show us your dress. We find your bouquet.', mirText: 'Write a few words or add a photo.', brides: 'Our brides', brideAlt: 'A bride with a bouquet by Rana Gaber', next: 'Next', prev: 'Back', mirror: 'Find my bouquet', holdIt: 'See it in your hands', studio: 'From Rana’s studio', studioText: 'Real photos of her work.',
